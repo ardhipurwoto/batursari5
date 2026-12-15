@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard RT BATURSARI V RT 04 - Kel. Sawah Besar Semarang</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tab-btn-active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100 transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="confirm-icon-wrap" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Tindakan</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Anggota Keluarga -->
+  <div id="family-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+      <div class="px-6 py-4 bg-teal-700 text-white flex items-center justify-between">
+        <div>
+          <span id="modal-kk-badge" class="text-xs font-semibold uppercase tracking-wider bg-teal-900/60 px-2.5 py-0.5 rounded-full">KK #1</span>
+          <h3 id="modal-kk-name" class="text-lg font-bold mt-1">Detail Keluarga</h3>
+          <p id="modal-kk-number" class="text-xs text-teal-100 mt-0.5">No. KK: -</p>
+        </div>
+        <button onclick="closeFamilyModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+          <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Daftar Anggota Keluarga</h4>
+          <span id="modal-member-count" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">0 Jiwa</span>
+        </div>
+        <div id="modal-members-list" class="space-y-2.5"></div>
+
+        <!-- Form Tambah Anggota Keluarga -->
+        <div class="pt-4 border-t border-slate-200">
+          <h5 class="text-xs font-bold text-teal-700 uppercase tracking-wider mb-3">+ Tambah Anggota ke KK Ini</h5>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="new-member-name" placeholder="Nama Lengkap Anggota" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none uppercase" />
+            <select id="new-member-gender" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white">
+              <option value="PRIA">PRIA</option>
+              <option value="PEREMPUAN">PEREMPUAN</option>
+              <option value="ANAK">ANAK</option>
+              <option value="REMAJA">REMAJA</option>
+              <option value="DUDA">DUDA</option>
+              <option value="JANDA">JANDA</option>
+            </select>
+            <input type="date" id="new-member-dob" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            <div class="flex gap-2">
+              <select id="new-member-cat" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white">
+                <option value="">Kategori (Opsional)</option>
+                <option value="PUS">PUS (Pasangan Usia Subur)</option>
+                <option value="WUS">WUS (Wanita Usia Subur)</option>
+                <option value="LANSIA">LANSIA</option>
+              </select>
+              <button onclick="addMemberToCurrentKK()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shrink-0 transition">
+                Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeFamilyModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Persistence Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white flex items-center justify-center shadow-md shrink-0">
+            <i class="fa-solid fa-house-chimney-user text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="header-rt-title" class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+                RT BATURSARI V RT 04 RW 06
+              </h1>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="save-status-text">Tersimpan Otomatis</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">Kel. Sawah Besar, Kec. Gayamsari, Kota Semarang</p>
+          </div>
+        </div>
+
+        <!-- Global Action Buttons: Simpan, Export JSON, Import JSON -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="manualSaveData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Simpan Data</span>
+          </button>
+
+          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer">
+            <i class="fa-solid fa-file-export"></i>
+            <span>Export JSON</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer">
+            <i class="fa-solid fa-file-import"></i>
+            <span>Import JSON</span>
+            <input type="file" id="import-json-input" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Main Tab Navigation -->
+      <nav class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-1">
+        <button onclick="switchTab('beranda')" id="tab-btn-beranda" class="tab-btn tab-btn-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-house"></i>
+          <span>Beranda</span>
+        </button>
+        <button onclick="switchTab('rapat')" id="tab-btn-rapat" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>Rapat Bulanan & Iuran</span>
+        </button>
+        <button onclick="switchTab('keuangan')" id="tab-btn-keuangan" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-vault"></i>
+          <span>Keuangan & Kas Besar</span>
+        </button>
+        <button onclick="switchTab('beras')" id="tab-btn-beras" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-bowl-rice"></i>
+          <span>Bantuan Beras / Bulan</span>
+        </button>
+        <button onclick="switchTab('uang')" id="tab-btn-uang" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-money-bill-wave"></i>
+          <span>Bantuan Uang / Bulan</span>
+        </button>
+        <button onclick="switchTab('warga')" id="tab-btn-warga" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i class="fa-solid fa-users"></i>
+          <span>Data Master Warga</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: BERANDA / SELAMAT DATANG                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-beranda" class="space-y-6">
+      <!-- Hero Welcome Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 text-white p-6 sm:p-8 lg:p-10 shadow-xl">
+        <div class="relative z-10 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold tracking-wide uppercase mb-4">
+            <i class="fa-solid fa-shield-heart text-amber-300"></i>
+            <span>Sistem Administrasi & Keuangan Digital Rukun Tetangga</span>
+          </div>
+          <h2 id="hero-welcome-text" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight">
+            Selamat Datang di Dashboard RT BATURSARI V RT 04 RW 06 Kel. Sawah Besar Semarang
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-teal-100 leading-relaxed">
+            Kelola absensi rapat bulanan, checklist iuran & jatah tuan rumah undian, pembukuan Kas Besar lintas pos (Sosial, Pembangunan, Rapat), notulen, bantuan warga, serta database Kepala Keluarga.
+          </p>
+
+          <!-- Edit RW Identity Inline -->
+          <div class="mt-5 flex flex-wrap items-center gap-2.5">
+            <button onclick="switchTab('rapat')" class="px-5 py-2.5 rounded-xl bg-white text-teal-800 hover:bg-teal-50 font-bold text-sm shadow-md transition flex items-center gap-2">
+              <i class="fa-solid fa-play"></i>
+              <span>Mulai Rapat & Iuran</span>
+            </button>
+            <button onclick="switchTab('keuangan')" class="px-5 py-2.5 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/40 text-white border border-white/30 font-bold text-sm shadow-md transition flex items-center gap-2">
+              <i class="fa-solid fa-vault"></i>
+              <span>Buka Kas Besar RT</span>
+            </button>
+            <button onclick="toggleEditRW()" class="px-4 py-2.5 rounded-xl bg-teal-900/50 hover:bg-teal-900/70 text-white border border-white/20 font-semibold text-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>Ubah RW</span>
+            </button>
+          </div>
+
+          <div id="edit-rw-box" class="hidden mt-4 p-3.5 rounded-2xl bg-teal-950/60 border border-white/20 max-w-md">
+            <label class="block text-xs font-semibold text-teal-200 mb-1.5">Sesuaikan Nomor RW (Contoh: RW 06 atau RW VI):</label>
+            <div class="flex gap-2">
+              <input type="text" id="rw-input" value="RW 06" placeholder="Contoh: RW 06" class="w-full px-3 py-2 rounded-xl bg-white text-slate-900 text-sm font-semibold focus:outline-none" />
+              <button onclick="saveRWName()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition">
+                Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="absolute -right-12 -bottom-16 w-64 h-64 rounded-full bg-white/10 pointer-events-none"></div>
+        <div class="absolute right-24 -top-12 w-40 h-40 rounded-full bg-emerald-400/15 pointer-events-none"></div>
+      </div>
+
+      <!-- Quick Stats Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div onclick="switchTab('keuangan')" class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 rounded-2xl shadow-md hover:shadow-lg transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-100">Saldo Kas Besar RT</span>
+            <div class="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center group-hover:scale-110 transition">
+              <i class="fa-solid fa-vault"></i>
+            </div>
+          </div>
+          <div id="stat-kas-besar-beranda" class="text-xl font-extrabold truncate">Rp 0</div>
+          <p id="stat-bulan-label" class="text-xs text-emerald-100 mt-1">Akumulasi s/d bulan aktif</p>
+        </div>
+
+        <div onclick="switchTab('rapat')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Sisa Rapat Masuk Kas</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition">
+              <i class="fa-solid fa-wallet"></i>
+            </div>
+          </div>
+          <div id="stat-kas-bulan" class="text-xl font-extrabold text-emerald-700 truncate">Rp 0</div>
+          <p class="text-xs text-slate-500 mt-1">Setelah jatah tuan rumah</p>
+        </div>
+
+        <div onclick="switchTab('warga')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Warga & Keluarga</span>
+            <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-110 transition">
+              <i class="fa-solid fa-house-user"></i>
+            </div>
+          </div>
+          <div class="text-xl font-extrabold text-slate-900"><span id="stat-total-kk">66</span> KK / <span id="stat-total-jiwa">0</span> Jiwa</div>
+          <p class="text-xs text-slate-500 mt-1">Database RT 04 Batursari V</p>
+        </div>
+
+        <div onclick="switchTab('beras')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Bantuan Beras</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
+              <i class="fa-solid fa-bowl-rice"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900"><span id="stat-total-beras">0</span> <span class="text-sm font-semibold text-slate-500">KK</span></div>
+          <p class="text-xs text-slate-500 mt-1">Penerima bantuan beras/bulan</p>
+        </div>
+
+        <div onclick="switchTab('uang')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Bantuan Uang</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900"><span id="stat-total-uang">0</span> <span class="text-sm font-semibold text-slate-500">KK</span></div>
+          <p class="text-xs text-slate-500 mt-1">Penerima bantuan tunai/bulan</p>
+        </div>
+      </div>
+
+      <!-- Quick Menu Cards & Data Management -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+          <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-compass text-teal-600"></i>
+            <span>Menu Utama Administrasi & Keuangan RT 04</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button onclick="switchTab('rapat')" class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-left transition group">
+              <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-600 group-hover:text-white transition">
+                <i class="fa-solid fa-clipboard-list"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Rapat Bulanan, Iuran & Tuan Rumah</h4>
+                <p class="text-xs text-slate-500 mt-1">Absensi kehadiran, checklist iuran, potongan jatah tuan rumah undian (misal 100rb), dan sisa masuk Kas Besar.</p>
+              </div>
+            </button>
+
+            <button onclick="switchTab('keuangan')" class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition group">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+                <i class="fa-solid fa-vault"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Keuangan, Pos Kas & Kas Besar</h4>
+                <p class="text-xs text-slate-500 mt-1">Kelola Pos Uang Sosial (jenguk/kematian), Pembangunan/Sarana, Rapat Bulanan, dan saldo akhir dari bulan kemarin.</p>
+              </div>
+            </button>
+
+            <button onclick="switchTab('beras')" class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 text-left transition group">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition">
+                <i class="fa-solid fa-sack-grain"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">List Bantuan Beras / Bulan</h4>
+                <p class="text-xs text-slate-500 mt-1">Kelola daftar warga penerima bantuan beras bulanan, tambah/hapus penerima, dan status pengambilan.</p>
+              </div>
+            </button>
+
+            <button onclick="switchTab('uang')" class="flex items-start gap-3.5 p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-left transition group">
+              <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">List Bantuan Uang & Master Warga</h4>
+                <p class="text-xs text-slate-500 mt-1">Catat penerima bantuan tunai (BLT/PKH/Santunan) serta kelola database 66 Kepala Keluarga.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup & Storage Info Panel -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-2 flex items-center gap-2">
+              <i class="fa-solid fa-database text-indigo-600"></i>
+              <span>Keamanan & Cadangan Data</span>
+            </h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+              Semua perubahan data otomatis tersimpan di penyimpanan browser perangkat ini. Gunakan fitur <strong>Export JSON</strong> secara berkala untuk menyimpan file cadangan ke HP/Laptop.
+            </p>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 mb-4">
+              <div class="flex justify-between">
+                <span>Terakhir Disimpan:</span>
+                <span id="last-saved-time" class="font-semibold text-slate-900">-</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Bulan Rapat Tersimpan:</span>
+                <span id="saved-months-count" class="font-semibold text-teal-700">1 Bulan</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="exportJSON()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs">
+              <i class="fa-solid fa-download"></i>
+              <span>Download Backup JSON Sekarang</span>
+            </button>
+            <button onclick="confirmResetDefault()" class="w-full py-2 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>Reset ke Data Awal Excel (66 KK)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: RAPAT BULANAN & CHECKLIST IURAN                                -->
+    <!-- ===================================================================== -->
+    <section id="view-rapat" class="hidden space-y-6">
+      <!-- Control Bar: Bulan Rapat, Nominal Standar, & Action -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <i class="fa-regular fa-calendar mr-1 text-teal-600"></i> Bulan & Tahun Rapat
+              </label>
+              <div class="flex gap-2">
+                <select id="rapat-month" onchange="changeMeetingPeriod()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                  <option value="01">Januari</option>
+                  <option value="02">Februari</option>
+                  <option value="03">Maret</option>
+                  <option value="04">April</option>
+                  <option value="05">Mei</option>
+                  <option value="06">Juni</option>
+                  <option value="07">Juli</option>
+                  <option value="08">Agustus</option>
+                  <option value="09">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12" selected>Desember</option>
+                </select>
+                <select id="rapat-year" onchange="changeMeetingPeriod()" class="w-28 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                  <option value="2025">2025</option>
+                  <option value="2026" selected>2026</option>
+                  <option value="2027">2027</option>
+                  <option value="2028">2028</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> Nominal Iuran Standar (Rp)
+              </label>
+              <input type="number" id="rapat-default-fee" value="25000" step="1000" min="0" onchange="updateDefaultFee()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <i class="fa-solid fa-magnifying-glass mr-1 text-slate-400"></i> Cari Nama KK / No. Urut
+              </label>
+              <input type="text" id="rapat-search" oninput="renderRapatTable()" placeholder="Ketik nama kepala keluarga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="copyWhatsAppReport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-2">
+              <i class="fa-brands fa-whatsapp text-base"></i>
+              <span>Salin Laporan WA</span>
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-print"></i>
+              <span>Cetak</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 mr-1">Filter Daftar:</span>
+          <button onclick="setRapatFilter('all')" id="filter-rapat-all" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition">
+            Semua KK (<span id="count-filter-all">66</span>)
+          </button>
+          <button onclick="setRapatFilter('bapak')" id="filter-rapat-bapak" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Bapak-bapak KK (<span id="count-filter-bapak">0</span>)
+          </button>
+          <button onclick="setRapatFilter('ibu')" id="filter-rapat-ibu" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Ibu-ibu / Janda KK (<span id="count-filter-ibu">0</span>)
+          </button>
+          <button onclick="setRapatFilter('hadir')" id="filter-rapat-hadir" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Hadir (<span id="count-filter-hadir">0</span>)
+          </button>
+          <button onclick="setRapatFilter('bayar')" id="filter-rapat-bayar" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Sudah Bayar (<span id="count-filter-bayar">0</span>)
+          </button>
+          <button onclick="setRapatFilter('belum_bayar')" id="filter-rapat-belum_bayar" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Belum Bayar (<span id="count-filter-belum_bayar">0</span>)
+          </button>
+          <button onclick="setRapatFilter('hadir_tidak_bayar')" id="filter-rapat-hadir_tidak_bayar" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+            Datang Tdk Bayar (<span id="count-filter-htb">0</span>)
+          </button>
+          <button onclick="setRapatFilter('bayar_tidak_hadir')" id="filter-rapat-bayar_tidak_hadir" class="rapat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">
+            Bayar Tdk Datang (<span id="count-filter-bth">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- ALUR KEUANGAN RAPAT & UNDIAN TUAN RUMAH (BARU) -->
+      <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+              <i class="fa-solid fa-money-bill-trend-up"></i> Alur Keuangan Rapat Bulanan
+            </span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Alokasi Iuran Rapat, Jatah Tuan Rumah Undian & Setoran ke Kas Besar</h3>
+          </div>
+          <button onclick="switchTab('keuangan')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span>Lihat Buku Kas Besar</span>
+          </button>
+        </div>
+
+        <!-- Setting Undian Tuan Rumah -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              <i class="fa-solid fa-ticket text-amber-500 mr-1"></i> Nama Keluar Undian (Tuan Rumah Berikutnya)
+            </label>
+            <div class="flex gap-2">
+              <select id="notulen-next-host-select" onchange="onSelectNextHostKK()" class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                <option value="">-- Pilih KK --</option>
+              </select>
+              <input type="text" id="notulen-next-host" oninput="saveNotulen()" placeholder="Atau ketik nama..." class="w-1/2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              <i class="fa-solid fa-hand-holding-dollar text-rose-500 mr-1"></i> Jatah Uang Tuan Rumah Undian (Rp)
+            </label>
+            <input type="number" id="notulen-host-allowance" value="100000" step="5000" min="0" oninput="saveNotulen()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-extrabold text-rose-700 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            <p class="text-[11px] text-slate-500 mt-1">Default Rp 100.000 (bisa diatur sesuai kesepakatan)</p>
+          </div>
+
+          <div class="flex flex-col justify-center bg-white p-3 rounded-xl border border-emerald-200">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Alur Otomatis ke Kas Besar</div>
+            <div class="text-xs text-slate-700 mt-1">
+              Iuran Terkumpul (<strong id="flow-inline-in">Rp 0</strong>) &minus; Tuan Rumah (<strong id="flow-inline-host" class="text-rose-600">Rp 100.000</strong>) = <strong id="flow-inline-net" class="text-emerald-700">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Kotak Alur Kas Rapat -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-200">
+            <div class="text-[11px] font-bold uppercase text-teal-700">1. Uang Terkumpul (Iuran + Lain2)</div>
+            <div id="flow-gross-income" class="text-xl font-extrabold text-teal-900 mt-1">Rp 0</div>
+            <div id="flow-gross-detail" class="text-[11px] text-teal-700 mt-1">Iuran: Rp 0 + Lain2: Rp 0</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200">
+            <div class="text-[11px] font-bold uppercase text-rose-700">2. Dikurangi Jatah Tuan Rumah</div>
+            <div id="flow-host-deduction" class="text-xl font-extrabold text-rose-700 mt-1">- Rp 100.000</div>
+            <div id="flow-host-name-label" class="text-[11px] text-rose-800 font-semibold mt-1 truncate">Untuk: Belum ditentukan</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div class="text-[11px] font-bold uppercase text-amber-700">3. Pengeluaran Rapat Lainnya</div>
+            <div id="flow-other-expense" class="text-xl font-extrabold text-amber-800 mt-1">- Rp 0</div>
+            <div class="text-[11px] text-amber-700 mt-1">Konsumsi / fotokopi / dll</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
+            <div class="text-[11px] font-bold uppercase text-emerald-100">4. Sisa Masuk ke Kas Besar</div>
+            <div id="flow-to-kas-besar" class="text-xl font-extrabold mt-1">Rp 0</div>
+            <div class="text-[11px] text-emerald-100 mt-1">Otomatis masuk Pos Rapat Bulanan</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Attendance Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Hadir Rapat</span>
+            <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-xs"><i class="fa-solid fa-user-check"></i></span>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1"><span id="recap-hadir-count">0</span> <span class="text-xs font-semibold text-slate-500">Warga</span></div>
+          <div id="recap-tidak-hadir-count" class="text-xs text-slate-500 mt-1">Tidak hadir: 66 warga</div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Sudah Bayar Iuran</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs"><i class="fa-solid fa-circle-check"></i></span>
+          </div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1"><span id="recap-bayar-count">0</span> <span class="text-xs font-semibold text-slate-500">KK</span></div>
+          <div id="recap-belum-bayar-count" class="text-xs text-slate-500 mt-1">Belum bayar: 66 KK</div>
+        </div>
+
+        <div class="bg-amber-50/70 p-5 rounded-2xl border border-amber-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Datang Tdk Bayar</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs"><i class="fa-solid fa-user-clock"></i></span>
+          </div>
+          <div class="text-2xl font-extrabold text-amber-900 mt-1"><span id="recap-htb-count">0</span> <span class="text-xs font-semibold text-amber-700">Warga</span></div>
+          <div class="text-xs text-amber-700 mt-1">Hadir namun belum iuran</div>
+        </div>
+
+        <div class="bg-indigo-50/70 p-5 rounded-2xl border border-indigo-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">Bayar Tdk Datang</span>
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs"><i class="fa-solid fa-hand-holding-heart"></i></span>
+          </div>
+          <div class="text-2xl font-extrabold text-indigo-900 mt-1"><span id="recap-bth-count">0</span> <span class="text-xs font-semibold text-indigo-700">Warga</span></div>
+          <div class="text-xs text-indigo-700 mt-1">Titip tetangga / transfer</div>
+        </div>
+      </div>
+
+      <!-- Checklist Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Daftar Absensi Kepala Keluarga & Checklist Iuran</h3>
+            <p class="text-xs text-slate-500">Centang kolom <strong>Hadir</strong> untuk absensi rapat dan centang <strong>Bayar</strong> untuk mencatat iuran masuk.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="markAllVisiblePresent()" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold transition">
+              Centang Semua Hadir
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 w-14 text-center">No</th>
+                <th class="py-3.5 px-4">Nama Kepala Keluarga</th>
+                <th class="py-3.5 px-3 text-center w-28">Hadir Rapat</th>
+                <th class="py-3.5 px-3 text-center w-28">Bayar Iuran</th>
+                <th class="py-3.5 px-4 w-40">Nominal (Rp)</th>
+                <th class="py-3.5 px-4 min-w-[180px]">Keterangan / Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="rapat-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detailed Automatic Recap Lists -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+            <h4 class="text-sm font-bold text-teal-800 flex items-center gap-2">
+              <i class="fa-solid fa-user-check text-teal-600"></i>
+              <span>Daftar Warga Yang Datang / Hadir Rapat</span>
+            </h4>
+            <span id="list-hadir-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">0 Orang</span>
+          </div>
+          <div id="list-hadir-names" class="text-xs text-slate-700 leading-relaxed max-h-44 overflow-y-auto">
+            <span class="text-slate-400 italic">Belum ada warga yang ditandai hadir.</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+            <h4 class="text-sm font-bold text-emerald-800 flex items-center gap-2">
+              <i class="fa-solid fa-money-check-dollar text-emerald-600"></i>
+              <span>Daftar Warga Yang Sudah Bayar Iuran</span>
+            </h4>
+            <span id="list-bayar-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 KK</span>
+          </div>
+          <div id="list-bayar-names" class="text-xs text-slate-700 leading-relaxed max-h-44 overflow-y-auto">
+            <span class="text-slate-400 italic">Belum ada warga yang membayar iuran.</span>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/50 rounded-2xl border border-amber-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-amber-200/70">
+            <h4 class="text-sm font-bold text-amber-900 flex items-center gap-2">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+              <span>Yang Datang Tapi Tidak Bayar</span>
+            </h4>
+            <span id="list-htb-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200 text-amber-900">0 Orang</span>
+          </div>
+          <div id="list-htb-names" class="text-xs text-amber-950 leading-relaxed max-h-44 overflow-y-auto">
+            <span class="text-amber-700/70 italic">Tidak ada.</span>
+          </div>
+        </div>
+
+        <div class="bg-indigo-50/50 rounded-2xl border border-indigo-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-indigo-200/70">
+            <h4 class="text-sm font-bold text-indigo-900 flex items-center gap-2">
+              <i class="fa-solid fa-envelope-open-text text-indigo-600"></i>
+              <span>Yang Bayar Tapi Tidak Datang (Titip/Transfer)</span>
+            </h4>
+            <span id="list-bth-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-200 text-indigo-900">0 Orang</span>
+          </div>
+          <div id="list-bth-names" class="text-xs text-indigo-950 leading-relaxed max-h-44 overflow-y-auto">
+            <span class="text-indigo-700/70 italic">Tidak ada.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notulen Rapat Bulanan & Kas Tambahan -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-pen text-teal-600"></i>
+              <span>Notulen & Berita Acara Rapat Bulanan RT 04</span>
+            </h3>
+            <p class="text-xs text-slate-500">Catat jalannya musyawarah, tuan rumah saat ini, keputusan rapat, serta pemasukan/pengeluaran konsumsi rapat.</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Otomatis tersimpan per bulan</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Pelaksanaan Rapat</label>
+            <input type="date" id="notulen-date" onchange="saveNotulen()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tempat / Tuan Rumah Rapat Saat Ini</label>
+            <input type="text" id="notulen-host" oninput="saveNotulen()" placeholder="Contoh: Rumah Bpk. Riyadi Widodo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pimpinan Rapat / Ketua RT</label>
+            <input type="text" id="notulen-leader" oninput="saveNotulen()" placeholder="Contoh: Ketua RT 04" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pemasukan Lainnya Saat Rapat (Rp) <span class="font-normal text-slate-400">(Misal: Kas Jimpitan / Donasi)</span></label>
+            <input type="number" id="notulen-extra-income" value="0" min="0" oninput="saveNotulen()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-emerald-700 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pengeluaran Lain Saat Rapat (Rp) <span class="font-normal text-slate-400">(Di luar jatah tuan rumah)</span></label>
+            <input type="number" id="notulen-expense" value="0" min="0" oninput="saveNotulen()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-rose-700 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Agenda & Hasil Keputusan Notulen Rapat</label>
+          <textarea id="notulen-notes" rows="5" oninput="saveNotulen()" placeholder="Tuliskan poin-poin pembahasan rapat bulanan, kerja bakti, keamanan lingkungan, pengumuman kelurahan, dan kesepakatan warga..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm leading-relaxed focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3 (BARU): KEUANGAN & KAS BESAR RT (POS ANGGARAN & ALUR KAS)       -->
+    <!-- ===================================================================== -->
+    <section id="view-keuangan" class="hidden space-y-6">
+      <!-- Period Selector & Report Copy -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg mb-1.5">
+              <i class="fa-solid fa-vault"></i> Pembukuan & Laporan Keuangan RT 04
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900">Kas Besar & Pos Keuangan RT Batursari V</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi saldo akhir bulan sebelumnya ditambah mutasi masuk & keluar dari berbagai pos (Rapat Bulanan, Sosial, Pembangunan/Sarana, dll).</p>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Periode Laporan</label>
+              <div class="flex gap-1.5">
+                <select id="keu-month" onchange="syncPeriodFromKeuangan()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                  <option value="01">Januari</option>
+                  <option value="02">Februari</option>
+                  <option value="03">Maret</option>
+                  <option value="04">April</option>
+                  <option value="05">Mei</option>
+                  <option value="06">Juni</option>
+                  <option value="07">Juli</option>
+                  <option value="08">Agustus</option>
+                  <option value="09">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12">Desember</option>
+                </select>
+                <select id="keu-year" onchange="syncPeriodFromKeuangan()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                  <option value="2025">2025</option>
+                  <option value="2026" selected>2026</option>
+                  <option value="2027">2027</option>
+                  <option value="2028">2028</option>
+                </select>
+              </div>
+            </div>
+
+            <button onclick="copyKeuanganWhatsAppReport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-2">
+              <i class="fa-brands fa-whatsapp text-base"></i>
+              <span>Salin Laporan Kas WA</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KAS BESAR SUMMARY CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Saldo Akhir Bulan Kemarin</span>
+            <button onclick="toggleInitialBalanceModal()" title="Atur Saldo Awal Awal Tahun/Bulan Pertama" class="text-xs text-teal-600 hover:underline font-semibold">
+              <i class="fa-solid fa-pen-to-square"></i> Saldo Awal
+            </button>
+          </div>
+          <div id="keu-prev-balance" class="text-2xl font-extrabold text-slate-800 mt-1">Rp 0</div>
+          <p id="keu-prev-label" class="text-xs text-slate-500 mt-1">Akumulasi s/d bulan lalu</p>
+        </div>
+
+        <div class="bg-emerald-50/70 p-5 rounded-2xl border border-emerald-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">2. Total Pemasukan Bulan Ini</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-arrow-down"></i></span>
+          </div>
+          <div id="keu-month-in" class="text-2xl font-extrabold text-emerald-700 mt-1">+ Rp 0</div>
+          <p class="text-xs text-emerald-700 mt-1">Sisa rapat + pemasukan pos</p>
+        </div>
+
+        <div class="bg-rose-50/70 p-5 rounded-2xl border border-rose-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-800">3. Total Pengeluaran Bulan Ini</span>
+            <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs"><i class="fa-solid fa-arrow-up"></i></span>
+          </div>
+          <div id="keu-month-out" class="text-2xl font-extrabold text-rose-700 mt-1">- Rp 0</div>
+          <p class="text-xs text-rose-700 mt-1">Sosial, pembangunan, sarana</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-teal-700 to-emerald-800 text-white p-5 rounded-2xl shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-100">4. SALDO KAS BESAR AKHIR</span>
+            <span class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-vault"></i></span>
+          </div>
+          <div id="keu-grand-total" class="text-2xl font-extrabold mt-1">Rp 0</div>
+          <p class="text-xs text-teal-100 mt-1">Total seluruh uang kas RT</p>
+        </div>
+      </div>
+
+      <!-- Collapsible Saldo Awal Dasar (Base Opening Balance before all recorded months) -->
+      <div id="initial-balance-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-amber-900">Pengaturan Saldo Awal Kas Besar (Sebelum Pencatatan Sistem)</h4>
+            <p class="text-xs text-amber-800">Masukkan saldo kas RT yang sudah ada sebelum bulan pertama pencatatan di dashboard ini agar perhitungan bulan berikutnya akurat.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="keu-base-opening-input" value="0" step="1000" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-900 w-44 focus:outline-none" />
+            <button onclick="saveBaseOpeningBalance()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+              Simpan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RINCIAN PER POS KEUANGAN (Rapat Bulanan, Sosial, Pembangunan/Sarana, + Pos Baru) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-teal-600"></i>
+              <span>Rincian Saldo per Pos Keuangan (Akumulasi s/d Bulan Ini)</span>
+            </h3>
+            <p class="text-xs text-slate-500">Setiap transaksi masuk/keluar dikelompokkan berdasarkan pos masing-masing dan tergabung dalam Kas Besar.</p>
+          </div>
+
+          <!-- Tambah Pos Baru -->
+          <div class="flex items-center gap-2">
+            <input type="text" id="new-pos-name" placeholder="Nama Pos Baru (Misal: Kas Sampah)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            <button onclick="addNewFinancePos()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
+              + Pos Baru
+            </button>
+          </div>
+        </div>
+
+        <div id="keu-pos-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- FORM TAMBAH / KURANGI DANA (TRANSAKSI KAS) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <h3 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+          <i class="fa-solid fa-plus-minus text-teal-600"></i>
+          <span>Catat Transaksi Keuangan (Tambah / Kurangi Uang Kas)</span>
+        </h3>
+        <p class="text-xs text-slate-500 mb-4">Gunakan form ini untuk mencatat pemasukan (iuran bangunan/sosial/donasi) atau pengeluaran (jenguk orang sakit, kematian, pembelian sarana warga, dll).</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label>
+            <input type="date" id="tx-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Transaksi</label>
+            <select id="tx-type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="IN" class="text-emerald-700 font-bold">+ Tambah Dana (Masuk)</option>
+              <option value="OUT" class="text-rose-700 font-bold">- Kurangi Dana (Keluar)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Pos Keuangan</label>
+            <select id="tx-pos" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nominal (Rp)</label>
+            <input type="number" id="tx-amount" placeholder="Contoh: 150000" step="1000" min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+
+          <div class="lg:col-span-2 flex flex-col justify-end">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan Keperluan *</label>
+            <div class="flex gap-2">
+              <input type="text" id="tx-desc" placeholder="Contoh: Jenguk Bpk. Bejo / Beli Lampu Jalan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              <button onclick="addFinanceTransaction()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shrink-0 transition shadow-xs">
+                Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL ALUR KAS & BUKU BESAR BULAN INI -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Laporan Alur Kas & Mutasi Keuangan Bulan Ini</h3>
+            <p class="text-xs text-slate-500">Menampilkan saldo pindahan bulan lalu, setoran bersih rapat bulanan (setelah dikurangi tuan rumah undian), serta seluruh transaksi pos.</p>
+          </div>
+          <select id="keu-filter-pos" onchange="renderKeuanganView()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none">
+            <option value="all">Semua Pos Keuangan</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 w-28">Tanggal</th>
+                <th class="py-3.5 px-4 w-44">Pos Keuangan</th>
+                <th class="py-3.5 px-4">Uraian / Alur Transaksi</th>
+                <th class="py-3.5 px-4 text-right w-36 text-emerald-700">Masuk (+)</th>
+                <th class="py-3.5 px-4 text-right w-36 text-rose-700">Keluar (-)</th>
+                <th class="py-3.5 px-4 text-right w-40">Saldo Kas Besar</th>
+                <th class="py-3.5 px-4 text-center w-20">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="keu-ledger-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: LIST WARGA DAPAT BANTUAN BERAS / BULAN                         -->
+    <!-- ===================================================================== -->
+    <section id="view-beras" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mb-2">
+              <i class="fa-solid fa-bowl-rice"></i> Bantuan Sosial Pangan
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900">Daftar Warga Penerima Bantuan Beras / Bulan</h2>
+            <p class="text-xs text-slate-500 mt-1">Kelola daftar KK yang berhak menerima bantuan beras rutin bulanan (Bulog / Cadangan Pangan Pemerintah / Sosial RT).</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-right">
+              <div class="text-[11px] font-bold uppercase text-amber-700">Total Penerima</div>
+              <div id="beras-summary-kk" class="text-xl font-extrabold text-amber-900">0 KK</div>
+            </div>
+            <div class="px-4 py-3 rounded-2xl bg-teal-50 border border-teal-200 text-right">
+              <div class="text-[11px] font-bold uppercase text-teal-700">Total Kebutuhan Beras</div>
+              <div id="beras-summary-kg" class="text-xl font-extrabold text-teal-900">0 Kg</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">+ Tambah Warga ke Daftar Bantuan Beras</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="lg:col-span-2">
+              <select id="beras-select-kk" onchange="onSelectKKForBeras()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="">-- Pilih dari 66 Kepala Keluarga --</option>
+              </select>
+            </div>
+            <div>
+              <input type="text" id="beras-custom-name" placeholder="Atau ketik nama warga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
+                <input type="number" id="beras-weight-kg" value="10" min="1" class="w-full px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none" />
+                <span class="px-3 py-2.5 bg-slate-100 text-xs font-bold text-slate-600">Kg/Bln</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="beras-program-note" value="Bantuan Beras Bulog" placeholder="Jenis bantuan" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              <button onclick="addBerasRecipient()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shrink-0 transition shadow-xs">
+                Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 w-14 text-center">No</th>
+                <th class="py-3.5 px-4">Nama Kepala Keluarga</th>
+                <th class="py-3.5 px-4 text-center">Jml Anggota</th>
+                <th class="py-3.5 px-4">Program / Keterangan</th>
+                <th class="py-3.5 px-4 text-center">Jumlah (Kg)</th>
+                <th class="py-3.5 px-4 text-center">Status Bulan Ini</th>
+                <th class="py-3.5 px-4 text-center w-24">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="beras-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: LIST WARGA DAPAT BANTUAN UANG / BULAN                          -->
+    <!-- ===================================================================== -->
+    <section id="view-uang" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg mb-2">
+              <i class="fa-solid fa-money-bill-wave"></i> Bantuan Langsung Tunai / Sosial
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900">Daftar Warga Penerima Bantuan Uang / Bulan</h2>
+            <p class="text-xs text-slate-500 mt-1">Kelola daftar warga penerima bantuan uang tunai (BLT, PKH, BPNT, Santunan Lansia/Janda RT 04).</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="px-4 py-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-right">
+              <div class="text-[11px] font-bold uppercase text-indigo-700">Total Penerima</div>
+              <div id="uang-summary-kk" class="text-xl font-extrabold text-indigo-900">0 KK</div>
+            </div>
+            <div class="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-right">
+              <div class="text-[11px] font-bold uppercase text-emerald-700">Total Dana / Bulan</div>
+              <div id="uang-summary-rp" class="text-xl font-extrabold text-emerald-900">Rp 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">+ Tambah Warga ke Daftar Bantuan Uang</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="lg:col-span-2">
+              <select id="uang-select-kk" onchange="onSelectKKForUang()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="">-- Pilih dari 66 Kepala Keluarga --</option>
+              </select>
+            </div>
+            <div>
+              <input type="text" id="uang-custom-name" placeholder="Atau ketik nama warga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <input type="text" id="uang-program-type" value="BLT / PKH" placeholder="Jenis Bantuan (BLT/PKH/RT)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div class="flex gap-2">
+              <input type="number" id="uang-amount" value="300000" step="10000" min="0" placeholder="Nominal Rp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <button onclick="addUangRecipient()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shrink-0 transition shadow-xs">
+                Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 w-14 text-center">No</th>
+                <th class="py-3.5 px-4">Nama Kepala Keluarga</th>
+                <th class="py-3.5 px-4">Jenis Bantuan</th>
+                <th class="py-3.5 px-4 text-right">Nominal / Bulan</th>
+                <th class="py-3.5 px-4 text-center">Status Penyaluran</th>
+                <th class="py-3.5 px-4 text-center w-24">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="uang-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 6: DATA MASTER WARGA (TAMBAH & HAPUS WARGA / KK)                  -->
+    <!-- ===================================================================== -->
+    <section id="view-warga" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Data Master Kepala Keluarga & Anggota RT 04</h2>
+            <p class="text-xs text-slate-500 mt-1">Klik tombol Detail untuk melihat atau menambah anggota keluarga. Anda juga bisa menambah KK baru atau menghapus warga.</p>
+          </div>
+          <button onclick="toggleAddKKForm()" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-xs transition flex items-center gap-2 shrink-0">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Tambah Warga / KK Baru</span>
+          </button>
+        </div>
+
+        <div id="add-kk-form-box" class="hidden mt-5 pt-5 border-t border-slate-200">
+          <h3 class="text-sm font-bold text-teal-800 mb-3">Formulir Pendaftaran Kepala Keluarga (KK) Baru</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Nama Kepala Keluarga *</label>
+              <input type="text" id="new-kk-name" placeholder="NAMA LENGKAP" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Kelamin / Status *</label>
+              <select id="new-kk-gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                <option value="PRIA">PRIA</option>
+                <option value="PEREMPUAN">PEREMPUAN</option>
+                <option value="DUDA">DUDA</option>
+                <option value="JANDA">JANDA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Nomor Kartu Keluarga (Opsional)</label>
+              <input type="text" id="new-kk-number" placeholder="16 digit No. KK" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Lahir KK (Opsional)</label>
+              <input type="date" id="new-kk-dob" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="mt-3 flex justify-end gap-2">
+            <button onclick="toggleAddKKForm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Batal
+            </button>
+            <button onclick="addNewKK()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition shadow-xs">
+              Simpan KK Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="warga-search-input" oninput="renderWargaTable()" placeholder="Cari berdasarkan nama Kepala Keluarga, nama anggota keluarga, atau No. KK..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <select id="warga-category-filter" onchange="renderWargaTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+            <option value="all">Semua Kategori Warga</option>
+            <option value="LANSIA">Memiliki Anggota LANSIA</option>
+            <option value="PUS">Kategori PUS</option>
+            <option value="WUS">Kategori WUS</option>
+            <option value="JANDA_DUDA">KK Janda / Duda</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 w-14 text-center">No</th>
+                <th class="py-3.5 px-4">Kepala Keluarga & No. KK</th>
+                <th class="py-3.5 px-4 text-center">Status/JK</th>
+                <th class="py-3.5 px-4">Anggota Keluarga</th>
+                <th class="py-3.5 px-4 text-center w-36">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="warga-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print">
+    Dashboard Administrasi, Rapat & Keuangan <strong>RT BATURSARI V RT 04 Kel. Sawah Besar Semarang</strong> &bull; Data tersimpan lokal di browser Anda.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DATA AWAL 66 KEPALA KELUARGA
+    // =========================================================================
+    const INITIAL_CITIZENS = [
+      { id: "kk-1", no: 1, namaKK: "RIYADI WIDODO", jk: "PRIA", noKK: "3374041212054741", anggota: [
+        { nama: "RIYADI WIDODO", jk: "PRIA", tglLahir: "1982-07-27", kat: "PUS" },
+        { nama: "SUNARMI", jk: "PEREMPUAN", tglLahir: "1984-03-05", kat: "WUS" },
+        { nama: "DEWANGGA ADRIYANO", jk: "PRIA", tglLahir: "2003-09-28", kat: "" },
+        { nama: "SATRIA DIMAS PRAYOGA", jk: "PRIA", tglLahir: "2013-08-24", kat: "" },
+        { nama: "AWANG SHAKI ZAIDAN", jk: "PRIA", tglLahir: "2020-11-26", kat: "" }
+      ]},
+      { id: "kk-2", no: 2, namaKK: "SURYO ADI NUGROHO", jk: "PRIA", noKK: "3374031408180002", anggota: [
+        { nama: "SURYO ADI NUGROHO", jk: "PRIA", tglLahir: "1992-07-01", kat: "PUS" },
+        { nama: "SISKA RATNA SARI", jk: "PEREMPUAN", tglLahir: "1994-01-23", kat: "WUS" },
+        { nama: "ZANKY BILAL PUTRA ARSYA", jk: "PRIA", tglLahir: "2019-01-15", kat: "" },
+        { nama: "NUSAYBA CANTIKA PUTRI ARSYA", jk: "PEREMPUAN", tglLahir: "2022-02-04", kat: "" }
+      ]},
+      { id: "kk-3", no: 3, namaKK: "SINGGIH KUNCORO", jk: "PRIA", noKK: "3374041312059991", anggota: [
+        { nama: "SINGGIH KUNCORO", jk: "PRIA", tglLahir: "1975-10-16", kat: "PUS" },
+        { nama: "SUPRIYATI NINGGRUM", jk: "PEREMPUAN", tglLahir: "1979-12-31", kat: "WUS" },
+        { nama: "RIZQY RAMANDHANI", jk: "PRIA", tglLahir: "2005-10-08", kat: "" },
+        { nama: "SETYA NUGROHO", jk: "PRIA", tglLahir: "1995-06-29", kat: "" }
+      ]},
+      { id: "kk-4", no: 4, namaKK: "SUGENG", jk: "PRIA", noKK: "3374040202070008", anggota: [
+        { nama: "SUGENG", jk: "PRIA", tglLahir: "1980-01-21", kat: "PUS" },
+        { nama: "MUZAYANAH", jk: "PEREMPUAN", tglLahir: "1970-04-04", kat: "WUS" },
+        { nama: "ALFIYATUL ROHMANIAH", jk: "PEREMPUAN", tglLahir: "2000-05-13", kat: "" }
+      ]},
+      { id: "kk-5", no: 5, namaKK: "RIYANI", jk: "PEREMPUAN", noKK: "", anggota: [{ nama: "RIYANI", jk: "PEREMPUAN", tglLahir: "1969-06-23", kat: "" }]},
+      { id: "kk-6", no: 6, namaKK: "GUNARSO", jk: "PRIA", noKK: "", anggota: [{ nama: "GUNARSO", jk: "PRIA", tglLahir: "1954-11-10", kat: "LANSIA" }]},
+      { id: "kk-7", no: 7, namaKK: "HARI SUNARTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "HARI SUNARTO", jk: "PRIA", tglLahir: "1980-01-29", kat: "PUS" },
+        { nama: "ISKANAH", jk: "PEREMPUAN", tglLahir: "1982-03-14", kat: "WUS" },
+        { nama: "TARIESA RISMA KIRANA", jk: "PEREMPUAN", tglLahir: "2000-11-25", kat: "" },
+        { nama: "CHELSYA DWIRA KIRANA", jk: "PEREMPUAN", tglLahir: "2004-03-20", kat: "" },
+        { nama: "SIENATRIA ZAHRA KIRANA", jk: "PEREMPUAN", tglLahir: "2008-01-22", kat: "" }
+      ]},
+      { id: "kk-8", no: 8, namaKK: "ARDHI PURWOTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "ARDHI PURWOTO", jk: "PRIA", tglLahir: "1979-02-02", kat: "PUS" },
+        { nama: "NUR IMRONAH", jk: "PEREMPUAN", tglLahir: "1988-06-22", kat: "WUS" },
+        { nama: "DIHQAN TAHRIZ KAYYISA", jk: "PRIA", tglLahir: "2009-11-29", kat: "" },
+        { nama: "IMRON HAMIDUL MANNAN", jk: "PRIA", tglLahir: "2017-03-30", kat: "" }
+      ]},
+      { id: "kk-9", no: 9, namaKK: "HARYANTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "HARYANTO", jk: "PRIA", tglLahir: "1984-02-05", kat: "PUS" },
+        { nama: "SRI LESTARI", jk: "PEREMPUAN", tglLahir: "1985-03-08", kat: "WUS" },
+        { nama: "LESTHU SHANDIKA PRATAMA", jk: "PRIA", tglLahir: "2007-09-02", kat: "" },
+        { nama: "SYELENDRA DWI ALFIN", jk: "PRIA", tglLahir: "2012-12-22", kat: "" }
+      ]},
+      { id: "kk-10", no: 10, namaKK: "AGUS SUPRIYONO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "AGUS SUPRIYONO", jk: "PRIA", tglLahir: "1977-08-06", kat: "PUS" },
+        { nama: "SRI LESTARI", jk: "PEREMPUAN", tglLahir: "1978-12-15", kat: "WUS" },
+        { nama: "ANYSA DWI LESTARI", jk: "PEREMPUAN", tglLahir: "1999-04-14", kat: "" },
+        { nama: "AISYA TRI HARINI", jk: "PEREMPUAN", tglLahir: "2003-01-07", kat: "" },
+        { nama: "ADAM SUPRIYONO", jk: "PRIA", tglLahir: "2013-01-12", kat: "" },
+        { nama: "TRINI MONDRO", jk: "PEREMPUAN", tglLahir: "1961-08-08", kat: "LANSIA" },
+        { nama: "EVA SEPTIANA", jk: "PEREMPUAN", tglLahir: "1995-09-04", kat: "" }
+      ]},
+      { id: "kk-11", no: 11, namaKK: "ACHMAD NURYADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "ACHMAD NURYADI", jk: "PRIA", tglLahir: "1976-09-12", kat: "PUS" },
+        { nama: "SRI WIDJAYANTI", jk: "PEREMPUAN", tglLahir: "1979-01-10", kat: "WUS" },
+        { nama: "ANGGIT RESKIPANGESTU", jk: "PRIA", tglLahir: "2001-12-13", kat: "" },
+        { nama: "INDRI AYU SAFITRI", jk: "PEREMPUAN", tglLahir: "2007-07-09", kat: "" },
+        { nama: "MUHAMMAD GILANG ALFARIZI", jk: "PRIA", tglLahir: "2019-07-27", kat: "" }
+      ]},
+      { id: "kk-12", no: 12, namaKK: "ARGO ARYO WIYATNO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "ARGO ARYO WIYATNO", jk: "PRIA", tglLahir: "1990-01-14", kat: "PUS" },
+        { nama: "TRI YANA HANDAYANI", jk: "PEREMPUAN", tglLahir: "1987-06-18", kat: "WUS" },
+        { nama: "MESHACH ARYO SURYO", jk: "PRIA", tglLahir: "2015-12-03", kat: "" },
+        { nama: "KURNIA ABQORY AGAM AGLER", jk: "PRIA", tglLahir: "2019-02-24", kat: "" },
+        { nama: "MALIKA NUHA", jk: "PEREMPUAN", tglLahir: "2024-02-04", kat: "" }
+      ]},
+      { id: "kk-13", no: 13, namaKK: "KHUMARIYATUN", jk: "PEREMPUAN", noKK: "", anggota: [
+        { nama: "KHUMARIYATUN", jk: "PEREMPUAN", tglLahir: "1978-06-09", kat: "WUS" },
+        { nama: "MUHAMMAD RAIHAN SETIAWAN", jk: "PRIA", tglLahir: "2005-04-26", kat: "" },
+        { nama: "MUHAMMAD NAZRIL SETIAWAN", jk: "PRIA", tglLahir: "2009-10-16", kat: "" }
+      ]},
+      { id: "kk-14", no: 14, namaKK: "DWI PRASETYO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "DWI PRASETYO", jk: "PRIA", tglLahir: "1998-01-04", kat: "PUS" },
+        { nama: "JESICCA MAWAR SARI", jk: "PEREMPUAN", tglLahir: "2004-01-23", kat: "WUS" },
+        { nama: "HAZEERA ESHA PUTRI", jk: "PEREMPUAN", tglLahir: "2023-01-11", kat: "" }
+      ]},
+      { id: "kk-15", no: 15, namaKK: "MUHIDIN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "MUHIDIN", jk: "PRIA", tglLahir: "1961-06-01", kat: "LANSIA" },
+        { nama: "MARMINAH", jk: "PEREMPUAN", tglLahir: "1971-02-26", kat: "LANSIA" },
+        { nama: "AGUNG SAPTIYONO", jk: "PRIA", tglLahir: "1991-08-20", kat: "" },
+        { nama: "ADI SETIAWAN", jk: "PRIA", tglLahir: "1993-07-01", kat: "" },
+        { nama: "HENDIK SULISTYO", jk: "PRIA", tglLahir: "1996-09-04", kat: "" }
+      ]},
+      { id: "kk-16", no: 16, namaKK: "WASIRAH", jk: "PEREMPUAN", noKK: "", anggota: [{ nama: "WASIRAH", jk: "PEREMPUAN", tglLahir: "1961-04-12", kat: "LANSIA" }]},
+      { id: "kk-17", no: 17, namaKK: "ARIAN SETIA ABADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "ARIAN SETIA ABADI", jk: "PRIA", tglLahir: "1996-12-22", kat: "PUS" },
+        { nama: "TRI ADE YULIANTI", jk: "PEREMPUAN", tglLahir: "1998-07-21", kat: "WUS" },
+        { nama: "KANIA ABINAYA ARIYANTI", jk: "PEREMPUAN", tglLahir: "2019-12-02", kat: "" },
+        { nama: "ARSY NUR FADILLA", jk: "PEREMPUAN", tglLahir: "2021-10-29", kat: "" },
+        { nama: "AZKA NUR RAYYAN", jk: "PEREMPUAN", tglLahir: "2023-07-24", kat: "" }
+      ]},
+      { id: "kk-18", no: 18, namaKK: "SUTRIMO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUTRIMO", jk: "PRIA", tglLahir: "1978-11-11", kat: "PUS" },
+        { nama: "IKA PRIYANI", jk: "PEREMPUAN", tglLahir: "1985-04-10", kat: "WUS" },
+        { nama: "GRECIA FITRIYANI", jk: "PEREMPUAN", tglLahir: "2012-08-26", kat: "" }
+      ]},
+      { id: "kk-19", no: 19, namaKK: "SURATMAN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SURATMAN", jk: "PRIA", tglLahir: "1960-08-18", kat: "LANSIA" },
+        { nama: "PAIYEM", jk: "PEREMPUAN", tglLahir: "1960-12-11", kat: "LANSIA" }
+      ]},
+      { id: "kk-20", no: 20, namaKK: "BEJO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "BEJO", jk: "PRIA", tglLahir: "1957-08-10", kat: "LANSIA" },
+        { nama: "KEMIJAH", jk: "PEREMPUAN", tglLahir: "1966-07-14", kat: "" },
+        { nama: "DWI PRAYITNO", jk: "PRIA", tglLahir: "2004-05-09", kat: "" }
+      ]},
+      { id: "kk-21", no: 21, namaKK: "KRISNU SUMARTONO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "KRISNU SUMARTONO", jk: "PRIA", tglLahir: "1956-04-12", kat: "LANSIA" },
+        { nama: "SUESTIK", jk: "PEREMPUAN", tglLahir: "1969-04-27", kat: "" },
+        { nama: "CANDRA PANDU PRAYOGA", jk: "PRIA", tglLahir: "2003-02-22", kat: "" }
+      ]},
+      { id: "kk-22", no: 22, namaKK: "AKHMAD RIFAI", jk: "PRIA", noKK: "", anggota: [{ nama: "AKHMAD RIFAI", jk: "PRIA", tglLahir: "1986-06-06", kat: "" }]},
+      { id: "kk-23", no: 23, namaKK: "SURYO DARMAWAN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SURYO DARMAWAN", jk: "PRIA", tglLahir: "1983-06-23", kat: "PUS" },
+        { nama: "EKA FITRYAWATI", jk: "PEREMPUAN", tglLahir: "1984-07-12", kat: "WUS" },
+        { nama: "AURA SURYA DEWI", jk: "PEREMPUAN", tglLahir: "2004-04-15", kat: "" },
+        { nama: "CHANESYA AURA PUTRI", jk: "PEREMPUAN", tglLahir: "2009-04-04", kat: "" },
+        { nama: "FAYAZA ALIMA", jk: "PEREMPUAN", tglLahir: "2012-08-15", kat: "" },
+        { nama: "SHABIR SHAFIULLA HISYA", jk: "PRIA", tglLahir: "2018-01-12", kat: "" }
+      ]},
+      { id: "kk-24", no: 24, namaKK: "PAIDI", jk: "PRIA", noKK: "", anggota: [{ nama: "PAIDI", jk: "PRIA", tglLahir: "1944-01-21", kat: "LANSIA" }]},
+      { id: "kk-25", no: 25, namaKK: "FERI IMAM SAPUTRA", jk: "PRIA", noKK: "", anggota: [
+        { nama: "FERI IMAM SAPUTRA", jk: "PRIA", tglLahir: "1987-02-25", kat: "PUS" },
+        { nama: "YESI NURWIANENGRUM", jk: "PEREMPUAN", tglLahir: "1990-08-30", kat: "WUS" },
+        { nama: "KEZIA NAJLA KAZUE FERY SAPUTRA", jk: "PEREMPUAN", tglLahir: "2014-08-19", kat: "" },
+        { nama: "KEYYSHA NADJA KAZUMI FERY SAPUTRA", jk: "PEREMPUAN", tglLahir: "2020-08-01", kat: "" }
+      ]},
+      { id: "kk-26", no: 26, namaKK: "SUMADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUMADI", jk: "PRIA", tglLahir: "1957-09-09", kat: "LANSIA" },
+        { nama: "SUNARSIH", jk: "PEREMPUAN", tglLahir: "1961-05-12", kat: "LANSIA" }
+      ]},
+      { id: "kk-27", no: 27, namaKK: "DEDI SETIAWAN", jk: "PRIA", noKK: "", anggota: [{ nama: "DEDI SETIAWAN", jk: "PRIA", tglLahir: "1996-04-04", kat: "PUS" }]},
+      { id: "kk-28", no: 28, namaKK: "SUBENO", jk: "PRIA", noKK: "", anggota: [{ nama: "SUBENO", jk: "PRIA", tglLahir: "1960-01-25", kat: "LANSIA" }]},
+      { id: "kk-29", no: 29, namaKK: "LATIF DION PRATAMA", jk: "PRIA", noKK: "", anggota: [
+        { nama: "LATIF DION PRATAMA", jk: "PRIA", tglLahir: "1999-09-02", kat: "PUS" },
+        { nama: "DANISHA PRAMAISHEILA RINTAMORSI", jk: "PEREMPUAN", tglLahir: "2001-02-10", kat: "WUS" },
+        { nama: "AZKAYRA FADHEELA NAZAFARIN", jk: "PEREMPUAN", tglLahir: "2018-07-08", kat: "" },
+        { nama: "CALISTA AZARINE ALFATHUNNISA", jk: "PEREMPUAN", tglLahir: "2022-02-24", kat: "" },
+        { nama: "ZIVANNA REVANIA ALFARIZQI", jk: "PEREMPUAN", tglLahir: "2023-11-19", kat: "" }
+      ]},
+      { id: "kk-30", no: 30, namaKK: "DARMI", jk: "PEREMPUAN", noKK: "", anggota: [{ nama: "DARMI", jk: "PEREMPUAN", tglLahir: "1944-06-20", kat: "LANSIA" }]},
+      { id: "kk-31", no: 31, namaKK: "MURDANI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "MURDANI", jk: "PRIA", tglLahir: "1986-03-28", kat: "PUS" },
+        { nama: "NURHAYATI", jk: "PEREMPUAN", tglLahir: "1983-11-12", kat: "WUS" },
+        { nama: "MAULANA FAREL DZULQORNAIN", jk: "PRIA", tglLahir: "2006-04-30", kat: "" },
+        { nama: "AHMAD FATHURRAHMAN", jk: "PRIA", tglLahir: "2015-11-27", kat: "" }
+      ]},
+      { id: "kk-32", no: 32, namaKK: "BUDIARTI", jk: "PEREMPUAN", noKK: "", anggota: [
+        { nama: "BUDIARTI", jk: "PEREMPUAN", tglLahir: "1975-06-02", kat: "WUS" },
+        { nama: "BUDIPRASETYO", jk: "PRIA", tglLahir: "1978-02-04", kat: "" }
+      ]},
+      { id: "kk-33", no: 33, namaKK: "DJUMADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "DJUMADI", jk: "PRIA", tglLahir: "1982-01-29", kat: "PUS" },
+        { nama: "MARDIYAH", jk: "PEREMPUAN", tglLahir: "1983-11-28", kat: "WUS" },
+        { nama: "ADILLA NOVALIA JUBAIDAH", jk: "PEREMPUAN", tglLahir: "2004-11-26", kat: "" },
+        { nama: "STEVIENO OKTORIKHAT AL HIKSAN", jk: "PRIA", tglLahir: "2010-10-10", kat: "" },
+        { nama: "FARAQILA NAINA AZIDNI", jk: "PEREMPUAN", tglLahir: "2018-03-31", kat: "" }
+      ]},
+      { id: "kk-34", no: 34, namaKK: "KARMINAH", jk: "PEREMPUAN", noKK: "", anggota: [
+        { nama: "KARMINAH", jk: "PEREMPUAN", tglLahir: "1963-07-16", kat: "LANSIA" },
+        { nama: "ISABELITA KENTRESIA", jk: "PEREMPUAN", tglLahir: "2002-02-11", kat: "" }
+      ]},
+      { id: "kk-35", no: 35, namaKK: "DIMAS ADITYA CHIESA YUDHA", jk: "PRIA", noKK: "", anggota: [
+        { nama: "DIMAS ADITYA CHIESA YUDHA", jk: "PRIA", tglLahir: "1998-05-02", kat: "PUS" },
+        { nama: "GITA ERVINA", jk: "PEREMPUAN", tglLahir: "1997-09-04", kat: "WUS" },
+        { nama: "RAFAEL ADITYA SAGAN", jk: "PRIA", tglLahir: "2004-04-01", kat: "" }
+      ]},
+      { id: "kk-36", no: 36, namaKK: "AGUNG SRI REJEKI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "AGUNG SRI REJEKI", jk: "PRIA", tglLahir: "1988-10-23", kat: "PUS" },
+        { nama: "PARDI", jk: "PRIA", tglLahir: "1959-10-03", kat: "LANSIA" },
+        { nama: "SRIYANI", jk: "PEREMPUAN", tglLahir: "1968-12-17", kat: "LANSIA" }
+      ]},
+      { id: "kk-37", no: 37, namaKK: "MOCHAMAD FARID HASAN", jk: "PRIA", noKK: "", anggota: [{ nama: "MOCHAMAD FARID HASAN", jk: "PRIA", tglLahir: "1991-02-07", kat: "PUS" }]},
+      { id: "kk-38", no: 38, namaKK: "SUBAGIYO SRI YAHMAN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUBAGIYO SRI YAHMAN", jk: "PRIA", tglLahir: "1989-09-12", kat: "PUS" },
+        { nama: "HISTI WULANSARI", jk: "PEREMPUAN", tglLahir: "1991-09-18", kat: "WUS" },
+        { nama: "SEKAR NDARU AYUNINGTYAS", jk: "ANAK", tglLahir: "2000-11-01", kat: "" },
+        { nama: "RHEA CITRA WINDRAYA", jk: "PEREMPUAN", tglLahir: "2020-06-04", kat: "" }
+      ]},
+      { id: "kk-39", no: 39, namaKK: "ABDUL JALAL", jk: "PRIA", noKK: "", anggota: [
+        { nama: "ABDUL JALAL", jk: "PRIA", tglLahir: "1961-10-03", kat: "LANSIA" },
+        { nama: "KUSMIYATI", jk: "PEREMPUAN", tglLahir: "1962-08-11", kat: "LANSIA" }
+      ]},
+      { id: "kk-40", no: 40, namaKK: "MUHAMAD ZAENAL ABIDIN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "MUHAMAD ZAENAL ABIDIN", jk: "PRIA", tglLahir: "1990-06-05", kat: "PUS" },
+        { nama: "RIMA OKTAVIYANTI", jk: "PEREMPUAN", tglLahir: "1997-10-06", kat: "WUS" },
+        { nama: "MUHAMMAD ALFARID AKBAR", jk: "ANAK", tglLahir: "2014-03-02", kat: "" },
+        { nama: "ANUGRAH FADHIL MARISTANTO", jk: "ANAK", tglLahir: "2015-03-30", kat: "" },
+        { nama: "PUTRI ALEENA FARIZA RAMADHANI", jk: "ANAK", tglLahir: "2021-05-01", kat: "" }
+      ]},
+      { id: "kk-41", no: 41, namaKK: "SUGIYANTO", jk: "DUDA", noKK: "", anggota: [{ nama: "SUGIYANTO", jk: "DUDA", tglLahir: "1954-06-27", kat: "LANSIA" }]},
+      { id: "kk-42", no: 42, namaKK: "ISTIYANI", jk: "JANDA", noKK: "", anggota: [
+        { nama: "ISTIYANI", jk: "JANDA", tglLahir: "1985-12-25", kat: "WUS" },
+        { nama: "MUHAMMAD ARYAN MAULANA", jk: "REMAJA", tglLahir: "2007-06-09", kat: "" },
+        { nama: "ASSYIFA QURROTU'AINI AZZAHRA", jk: "ANAK", tglLahir: "2012-06-02", kat: "" }
+      ]},
+      { id: "kk-43", no: 43, namaKK: "PARIYONO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "PARIYONO", jk: "PRIA", tglLahir: "1974-02-24", kat: "PUS" },
+        { nama: "BARIYANTI", jk: "PEREMPUAN", tglLahir: "1978-02-11", kat: "WUS" },
+        { nama: "RIYAN IHZAR SEPTIANSYAH", jk: "PRIA", tglLahir: "2000-09-27", kat: "" },
+        { nama: "YOAN DESTYANA CAYADEWI", jk: "PEREMPUAN", tglLahir: "2005-12-21", kat: "" },
+        { nama: "PUTRA GUSTI BINTANG OKTAVIANO", jk: "PRIA", tglLahir: "2009-10-10", kat: "" },
+        { nama: "ARVIAN HAKIM SAPUTRA", jk: "PRIA", tglLahir: "2016-01-31", kat: "" }
+      ]},
+      { id: "kk-44", no: 44, namaKK: "BUDIYANTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "BUDIYANTO", jk: "PRIA", tglLahir: "1962-12-28", kat: "LANSIA" },
+        { nama: "SUPINAH", jk: "PEREMPUAN", tglLahir: "1971-12-10", kat: "" }
+      ]},
+      { id: "kk-45", no: 45, namaKK: "DEWI ARIYANTI", jk: "JANDA", noKK: "", anggota: [
+        { nama: "DEWI ARIYANTI", jk: "JANDA", tglLahir: "1973-08-18", kat: "" },
+        { nama: "TAMARA JASMINE PUTRI S", jk: "REMAJA", tglLahir: "2007-02-12", kat: "WUS" }
+      ]},
+      { id: "kk-46", no: 46, namaKK: "SURATNO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SURATNO", jk: "PRIA", tglLahir: "1970-10-07", kat: "" },
+        { nama: "WIWIK MARYANI", jk: "PEREMPUAN", tglLahir: "1971-04-22", kat: "" },
+        { nama: "RIZKY OKTAVIANTO", jk: "PRIA", tglLahir: "1993-10-25", kat: "" },
+        { nama: "NOVITA RIZKY RAMADHANI", jk: "PEREMPUAN", tglLahir: "2001-11-20", kat: "PUS" }
+      ]},
+      { id: "kk-47", no: 47, namaKK: "AGUNG SETIAWAN", jk: "PRIA", noKK: "", anggota: [
+        { nama: "AGUNG SETIAWAN", jk: "PRIA", tglLahir: "1981-02-15", kat: "PUS" },
+        { nama: "ARNING", jk: "PEREMPUAN", tglLahir: "1985-10-29", kat: "PUS" },
+        { nama: "AVIS RIZKY SETIAWAN", jk: "REMAJA", tglLahir: "2010-08-21", kat: "" },
+        { nama: "ALTEZZA RAFIZQY SETIAWAN", jk: "ANAK", tglLahir: "2018-07-20", kat: "" }
+      ]},
+      { id: "kk-48", no: 48, namaKK: "SUWITO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUWITO", jk: "PRIA", tglLahir: "1956-07-12", kat: "LANSIA" },
+        { nama: "RETNONINGSIH", jk: "PEREMPUAN", tglLahir: "1959-07-12", kat: "LANSIA" },
+        { nama: "IMAM MULYANTO", jk: "DUDA", tglLahir: "1982-06-24", kat: "PUS" }
+      ]},
+      { id: "kk-49", no: 49, namaKK: "ALIMAH", jk: "JANDA", noKK: "", anggota: [
+        { nama: "ALIMAH", jk: "JANDA", tglLahir: "1962-01-01", kat: "LANSIA" },
+        { nama: "HADI HIDAYAT TULLAH", jk: "REMAJA", tglLahir: "1994-11-02", kat: "" }
+      ]},
+      { id: "kk-50", no: 50, namaKK: "SURYANTO", jk: "DUDA", noKK: "", anggota: [{ nama: "SURYANTO", jk: "DUDA", tglLahir: "1954-06-13", kat: "LANSIA" }]},
+      { id: "kk-51", no: 51, namaKK: "SUNYOTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUNYOTO", jk: "PRIA", tglLahir: "1987-09-07", kat: "PUS" },
+        { nama: "SHELVY PUSPA DEWI", jk: "PEREMPUAN", tglLahir: "1990-08-27", kat: "WUS" },
+        { nama: "JOSE ANTONIO CLARENC NYO", jk: "ANAK", tglLahir: "2010-07-09", kat: "" },
+        { nama: "ALVARO MATTHEW DAVILA", jk: "ANAK", tglLahir: "2014-02-14", kat: "" },
+        { nama: "FLORENCIA CATHERINE AMOUREYZA", jk: "ANAK", tglLahir: "2019-11-11", kat: "" }
+      ]},
+      { id: "kk-52", no: 52, namaKK: "TJOENG KON SIAK", jk: "PRIA", noKK: "", anggota: [
+        { nama: "TJOENG KON SIAK", jk: "PRIA", tglLahir: "1975-05-13", kat: "PUS" },
+        { nama: "LISE KESUMAWATI", jk: "PEREMPUAN", tglLahir: "1980-04-24", kat: "PUS" },
+        { nama: "ZEFANIA LAURENSYA TJOENG", jk: "REMAJA", tglLahir: "2005-09-14", kat: "" }
+      ]},
+      { id: "kk-53", no: 53, namaKK: "DAHONO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "DAHONO", jk: "PRIA", tglLahir: "1956-08-04", kat: "LANSIA" },
+        { nama: "WIRANTI ATMANIA", jk: "PEREMPUAN", tglLahir: "1971-12-28", kat: "" },
+        { nama: "RIZKY ANGGARA", jk: "REMAJA", tglLahir: "1998-05-19", kat: "" }
+      ]},
+      { id: "kk-54", no: 54, namaKK: "SUMADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "SUMADI", jk: "PRIA", tglLahir: "1959-06-23", kat: "LANSIA" },
+        { nama: "RUBIAH", jk: "PEREMPUAN", tglLahir: "1961-05-21", kat: "LANSIA" }
+      ]},
+      { id: "kk-55", no: 55, namaKK: "AGUS SETIAWAN", jk: "DUDA", noKK: "", anggota: [
+        { nama: "AGUS SETIAWAN", jk: "DUDA", tglLahir: "1968-08-06", kat: "" },
+        { nama: "ARISKA ADELIA PUTRI", jk: "PEREMPUAN", tglLahir: "2005-03-06", kat: "" }
+      ]},
+      { id: "kk-56", no: 56, namaKK: "AGUS SUPRIYADI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "AGUS SUPRIYADI", jk: "PRIA", tglLahir: "1986-04-18", kat: "PUS" },
+        { nama: "DIYAH ASTUTI", jk: "PEREMPUAN", tglLahir: "1982-06-13", kat: "PUS" },
+        { nama: "DAVINA SHYFA AURELYA", jk: "REMAJA", tglLahir: "2006-05-10", kat: "WUS" },
+        { nama: "MUHAMAD ARJUN SYAHPUTRA", jk: "ANAK", tglLahir: "2013-02-01", kat: "" },
+        { nama: "MUHAMAD GALANG SYAHPUTRA", jk: "ANAK", tglLahir: "2016-05-01", kat: "" }
+      ]},
+      { id: "kk-57", no: 57, namaKK: "JOKO SUPARNO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "JOKO SUPARNO", jk: "PRIA", tglLahir: "1969-04-18", kat: "PUS" },
+        { nama: "ANIS MALUPI SELIANA", jk: "PEREMPUAN", tglLahir: "1976-06-14", kat: "PUS" },
+        { nama: "FAJAR ANUGRAH PUTRA SUPARNO", jk: "REMAJA", tglLahir: "2011-04-27", kat: "" },
+        { nama: "RETNO KRISBIYANTI", jk: "REMAJA", tglLahir: "1978-01-04", kat: "WUS" }
+      ]},
+      { id: "kk-58", no: 58, namaKK: "DWI LISTIONO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "DWI LISTIONO", jk: "PRIA", tglLahir: "1991-11-22", kat: "PUS" },
+        { nama: "ANA YULI ASTUTI", jk: "PEREMPUAN", tglLahir: "1992-10-14", kat: "PUS" },
+        { nama: "ATHARVA YUANNADI KAIVANDRA RADEVA", jk: "ANAK", tglLahir: "2024-05-06", kat: "" }
+      ]},
+      { id: "kk-59", no: 59, namaKK: "SUKATI", jk: "JANDA", noKK: "", anggota: [{ nama: "SUKATI", jk: "JANDA", tglLahir: "1965-11-11", kat: "LANSIA" }]},
+      { id: "kk-60", no: 60, namaKK: "HARI SETIAJI", jk: "PRIA", noKK: "", anggota: [
+        { nama: "HARI SETIAJI", jk: "PRIA", tglLahir: "1980-07-12", kat: "PUS" },
+        { nama: "ERWINDY WINARTI", jk: "PEREMPUAN", tglLahir: "1986-10-05", kat: "PUS" },
+        { nama: "MUHAMMAD ARKA SAVERO", jk: "REMAJA", tglLahir: "2011-05-20", kat: "" }
+      ]},
+      { id: "kk-61", no: 61, namaKK: "IMAM BANDIANTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "IMAM BANDIANTO", jk: "PRIA", tglLahir: "1980-01-25", kat: "PUS" },
+        { nama: "DJUMIYATI", jk: "PEREMPUAN", tglLahir: "1984-06-16", kat: "PUS" },
+        { nama: "VALENTINA PUTRI AGRILA", jk: "REMAJA", tglLahir: "2008-02-14", kat: "WUS" },
+        { nama: "RUMISIH", jk: "PEREMPUAN", tglLahir: "1948-07-06", kat: "LANSIA" }
+      ]},
+      { id: "kk-62", no: 62, namaKK: "MUSIYEM", jk: "JANDA", noKK: "", anggota: [
+        { nama: "MUSIYEM", jk: "JANDA", tglLahir: "1975-07-02", kat: "WUS" },
+        { nama: "TAHAN FARIQATUL CHANTIKA AULA KASIH", jk: "REMAJA", tglLahir: "2011-01-27", kat: "" }
+      ]},
+      { id: "kk-63", no: 63, namaKK: "KAMIYEM", jk: "JANDA", noKK: "", anggota: [{ nama: "KAMIYEM", jk: "JANDA", tglLahir: "1947-07-14", kat: "LANSIA" }]},
+      { id: "kk-64", no: 64, namaKK: "PANDI WIDIYANTO", jk: "PRIA", noKK: "", anggota: [
+        { nama: "PANDI WIDIYANTO", jk: "PRIA", tglLahir: "1959-04-20", kat: "LANSIA" },
+        { nama: "SUMARNI", jk: "PEREMPUAN", tglLahir: "1965-07-12", kat: "LANSIA" },
+        { nama: "HENDRA ADHINUGROHO", jk: "DUDA", tglLahir: "1993-01-13", kat: "WUS" },
+        { nama: "ABERCIO GIOVANI AHNAF ALFARO", jk: "ANAK", tglLahir: "2015-04-16", kat: "" }
+      ]},
+      { id: "kk-65", no: 65, namaKK: "SALIMAN", jk: "DUDA", noKK: "", anggota: [
+        { nama: "SALIMAN", jk: "DUDA", tglLahir: "1955-07-20", kat: "LANSIA" },
+        { nama: "ANIK FITRIYASARI", jk: "JANDA", tglLahir: "1981-08-08", kat: "WUS" },
+        { nama: "FITA SETIARI", jk: "REMAJA", tglLahir: "1987-06-22", kat: "WUS" }
+      ]},
+      { id: "kk-66", no: 66, namaKK: "YUDHA NUYUL FATMA", jk: "PRIA", noKK: "", anggota: [
+        { nama: "YUDHA NUYUL FATMA", jk: "PRIA", tglLahir: "1997-01-25", kat: "PUS" },
+        { nama: "ISTIQOMAH WULAN SARI", jk: "PEREMPUAN", tglLahir: "1999-09-23", kat: "PUS" },
+        { nama: "KEYLA LUVVENA FATMA MAHESWARI", jk: "ANAK", tglLahir: "2021-11-25", kat: "" }
+      ]}
+    ];
+
+    const DEFAULT_POS_LIST = [
+      { id: "pos-rapat", name: "Uang Rapat Bulanan", color: "teal", locked: true },
+      { id: "pos-sosial", name: "Uang Sosial (Jenguk/Kematian)", color: "amber", locked: true },
+      { id: "pos-bangunan", name: "Pembangunan & Sarana Warga", color: "indigo", locked: true },
+      { id: "pos-umum", name: "Kas Umum / Lain-lain", color: "emerald", locked: false }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = "rt04_batursari_v_dashboard_v2";
+
+    let appState = {
+      rwName: "RW 06",
+      lastSaved: new Date().toLocaleString("id-ID"),
+      citizens: [],
+      meetings: {}, // Key: "YYYY-MM", Value: { defaultFee, records, notulen: { date, host, nextHost, hostAllowance, leader, extraIncome, expense, notes } }
+      bantuanBeras: [],
+      bantuanUang: [],
+      finance: {
+        baseOpeningBalance: 0, // Saldo awal kas besar sebelum pencatatan pertama
+        posList: JSON.parse(JSON.stringify(DEFAULT_POS_LIST)),
+        transactions: [] // { id, periodKey, date, type: 'IN'|'OUT', posId, amount, desc }
+      }
+    };
+
+    let currentTab = "beranda";
+    let currentRapatFilter = "all";
+    let currentModalCitizenId = null;
+
+    const MONTH_NAMES = {
+      "01": "Januari", "02": "Februari", "03": "Maret", "04": "April",
+      "05": "Mei", "06": "Juni", "07": "Juli", "08": "Agustus",
+      "09": "September", "10": "Oktober", "11": "November", "12": "Desember"
+    };
+
+    function formatRp(amount) {
+      const num = Number(amount) || 0;
+      const sign = num < 0 ? "-" : "";
+      return sign + "Rp " + Math.abs(num).toLocaleString("id-ID");
+    }
+
+    function loadState() {
+      try {
+        // Also migrate from v1 if v2 doesn't exist yet
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("rt04_batursari_v_dashboard_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            citizens: Array.isArray(parsed.citizens) && parsed.citizens.length > 0 ? parsed.citizens : JSON.parse(JSON.stringify(INITIAL_CITIZENS)),
+            meetings: parsed.meetings || {},
+            bantuanBeras: Array.isArray(parsed.bantuanBeras) ? parsed.bantuanBeras : [],
+            bantuanUang: Array.isArray(parsed.bantuanUang) ? parsed.bantuanUang : [],
+            finance: {
+              baseOpeningBalance: Number(parsed.finance?.baseOpeningBalance) || 0,
+              posList: Array.isArray(parsed.finance?.posList) && parsed.finance.posList.length > 0
+                ? parsed.finance.posList
+                : JSON.parse(JSON.stringify(DEFAULT_POS_LIST)),
+              transactions: Array.isArray(parsed.finance?.transactions) ? parsed.finance.transactions : []
+            }
+          };
+        } else {
+          appState.citizens = JSON.parse(JSON.stringify(INITIAL_CITIZENS));
+          saveState(false);
+        }
+      } catch (err) {
+        console.error("Gagal membaca localStorage:", err);
+        appState.citizens = JSON.parse(JSON.stringify(INITIAL_CITIZENS));
+      }
+    }
+
+    function saveState(showToastMsg = false) {
+      try {
+        appState.lastSaved = new Date().toLocaleString("id-ID");
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateSaveIndicator();
+        updateDashboardStats();
+        if (showToastMsg) {
+          showToast("Data berhasil disimpan ke penyimpanan browser!", "success");
+        }
+      } catch (err) {
+        console.error("Gagal menyimpan data:", err);
+        showToast("Gagal menyimpan data ke browser.", "error");
+      }
+    }
+
+    function manualSaveData() {
+      saveState(true);
+    }
+
+    function updateSaveIndicator() {
+      const statusEl = document.getElementById("save-status-text");
+      const timeEl = document.getElementById("last-saved-time");
+      const monthsCountEl = document.getElementById("saved-months-count");
+      if (statusEl) {
+        statusEl.textContent = "Tersimpan (" + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + ")";
+      }
+      if (timeEl) timeEl.textContent = appState.lastSaved || "-";
+      if (monthsCountEl) {
+        const count = Object.keys(appState.meetings || {}).length;
+        monthsCountEl.textContent = (count || 1) + " Bulan";
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-700 text-white border-emerald-600",
+        error: "bg-rose-700 text-white border-rose-600",
+        info: "bg-slate-800 text-white border-slate-700"
+      };
+      const icons = {
+        success: "fa-circle-check",
+        error: "fa-circle-exclamation",
+        info: "fa-circle-info"
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById("confirm-modal");
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const okBtn = document.getElementById("confirm-ok-btn");
+      const cancelBtn = document.getElementById("confirm-cancel-btn");
+
+      const cleanup = () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 3. EXPORT & IMPORT JSON
+    // =========================================================================
+    function exportJSON() {
+      try {
+        const dataStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `Backup_Dashboard_RT04_BatursariV_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("File backup JSON berhasil diunduh!", "success");
+      } catch (e) {
+        showToast("Gagal mengekspor data JSON.", "error");
+      }
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !Array.isArray(imported.citizens)) {
+            showToast("Format file JSON tidak valid untuk aplikasi RT 04.", "error");
+            return;
+          }
+          showConfirm(
+            "Import Data JSON",
+            `Ditemukan ${imported.citizens.length} data Kepala Keluarga dalam file backup. Timpa data aplikasi saat ini dengan file JSON tersebut?`,
+            () => {
+              appState = {
+                rwName: imported.rwName || "RW 06",
+                lastSaved: new Date().toLocaleString("id-ID"),
+                citizens: imported.citizens,
+                meetings: imported.meetings || {},
+                bantuanBeras: imported.bantuanBeras || [],
+                bantuanUang: imported.bantuanUang || [],
+                finance: {
+                  baseOpeningBalance: Number(imported.finance?.baseOpeningBalance) || 0,
+                  posList: Array.isArray(imported.finance?.posList) && imported.finance.posList.length > 0
+                    ? imported.finance.posList
+                    : JSON.parse(JSON.stringify(DEFAULT_POS_LIST)),
+                  transactions: Array.isArray(imported.finance?.transactions) ? imported.finance.transactions : []
+                }
+              };
+              saveState(false);
+              applyRWNameUI();
+              refreshAllViews();
+              showToast("Data berhasil dipulihkan dari file JSON!", "success");
+            }
+          );
+        } catch (err) {
+          showToast("File JSON rusak atau tidak dapat dibaca.", "error");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDefault() {
+      showConfirm(
+        "Reset ke Data Awal Excel?",
+        "Semua perubahan pada data warga, absensi rapat, keuangan kas besar, notulen, dan bantuan akan dikembalikan ke data awal 66 KK. Pastikan Anda sudah Export JSON jika perlu.",
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          appState = {
+            rwName: "RW 06",
+            lastSaved: new Date().toLocaleString("id-ID"),
+            citizens: JSON.parse(JSON.stringify(INITIAL_CITIZENS)),
+            meetings: {},
+            bantuanBeras: [],
+            bantuanUang: [],
+            finance: {
+              baseOpeningBalance: 0,
+              posList: JSON.parse(JSON.stringify(DEFAULT_POS_LIST)),
+              transactions: []
+            }
+          };
+          saveState(false);
+          applyRWNameUI();
+          refreshAllViews();
+          showToast("Data berhasil direset ke 66 KK awal!", "info");
+        }
+      );
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & RW IDENTITY
+    // =========================================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const views = ["beranda", "rapat", "keuangan", "beras", "uang", "warga"];
+      views.forEach((v) => {
+        const el = document.getElementById("view-" + v);
+        const btn = document.getElementById("tab-btn-" + v);
+        if (v === tabName) {
+          el.classList.remove("hidden");
+          btn.classList.add("tab-btn-active");
+          btn.classList.remove("text-slate-600", "hover:bg-slate-100");
+        } else {
+          el.classList.add("hidden");
+          btn.classList.remove("tab-btn-active");
+          btn.classList.add("text-slate-600", "hover:bg-slate-100");
+        }
+      });
+
+      if (tabName === "rapat") renderRapatView();
+      if (tabName === "keuangan") {
+        // Sync dropdown periode keuangan dengan rapat
+        document.getElementById("keu-month").value = document.getElementById("rapat-month").value;
+        document.getElementById("keu-year").value = document.getElementById("rapat-year").value;
+        renderKeuanganView();
+      }
+      if (tabName === "beras") renderBerasView();
+      if (tabName === "uang") renderUangView();
+      if (tabName === "warga") renderWargaTable();
+      if (tabName === "beranda") updateDashboardStats();
+    }
+
+    function toggleEditRW() {
+      const box = document.getElementById("edit-rw-box");
+      box.classList.toggle("hidden");
+      document.getElementById("rw-input").value = appState.rwName || "RW 06";
+    }
+
+    function saveRWName() {
+      const val = document.getElementById("rw-input").value.trim() || "RW 06";
+      appState.rwName = val;
+      saveState(true);
+      applyRWNameUI();
+      document.getElementById("edit-rw-box").classList.add("hidden");
+    }
+
+    function applyRWNameUI() {
+      const rw = appState.rwName || "RW 06";
+      document.getElementById("header-rt-title").textContent = `RT BATURSARI V RT 04 ${rw}`;
+      document.getElementById("hero-welcome-text").textContent = `Selamat Datang di Dashboard RT BATURSARI V RT 04 ${rw} Kel. Sawah Besar Semarang`;
+    }
+
+    // =========================================================================
+    // 5. KALKULASI KEUANGAN & RAPAT BULANAN (SHARED ENGINE)
+    // =========================================================================
+    function getActivePeriodKey() {
+      const m = document.getElementById("rapat-month").value;
+      const y = document.getElementById("rapat-year").value;
+      return `${y}-${m}`;
+    }
+
+    function getOrCreateMeeting(periodKey) {
+      if (!appState.meetings[periodKey]) {
+        appState.meetings[periodKey] = {
+          defaultFee: 25000,
+          records: {},
+          notulen: {
+            date: `${periodKey}-15`,
+            host: "",
+            nextHost: "",
+            hostAllowance: 100000,
+            leader: "",
+            extraIncome: 0,
+            expense: 0,
+            notes: ""
+          }
+        };
+      }
+      // Ensure backward compatibility for hostAllowance & nextHost
+      if (appState.meetings[periodKey].notulen) {
+        if (appState.meetings[periodKey].notulen.hostAllowance === undefined) {
+          appState.meetings[periodKey].notulen.hostAllowance = 100000;
+        }
+        if (appState.meetings[periodKey].notulen.nextHost === undefined) {
+          appState.meetings[periodKey].notulen.nextHost = "";
+        }
+      }
+      return appState.meetings[periodKey];
+    }
+
+    // Hitung ringkasan keuangan satu periode rapat ("YYYY-MM")
+    function computeMeetingFinancials(periodKey) {
+      const meeting = appState.meetings[periodKey];
+      if (!meeting) {
+        return {
+          totalIuran: 0,
+          paidCount: 0,
+          extraIncome: 0,
+          grossIncome: 0,
+          hostAllowance: 100000,
+          nextHost: "",
+          otherExpense: 0,
+          netToKasBesar: 0,
+          date: `${periodKey}-15`
+        };
+      }
+
+      let totalIuran = 0;
+      let paidCount = 0;
+      if (meeting.records) {
+        Object.values(meeting.records).forEach((rec) => {
+          if (rec.bayar) {
+            totalIuran += Number(rec.nominal) || 0;
+            paidCount++;
+          }
+        });
+      }
+
+      const notulen = meeting.notulen || {};
+      const extraIncome = Number(notulen.extraIncome) || 0;
+      const grossIncome = totalIuran + extraIncome;
+      // Potongan jatah tuan rumah hanya dihitung jika ada pemasukan rapat atau jika user mengisi > 0 saat ada kegiatan rapat
+      const rawHostAllowance = notulen.hostAllowance !== undefined ? Number(notulen.hostAllowance) : 100000;
+      const hasMeetingActivity = grossIncome > 0 || (Number(notulen.expense) || 0) > 0 || (notulen.nextHost && notulen.nextHost.trim() !== "");
+      const effectiveHostAllowance = hasMeetingActivity ? rawHostAllowance : 0;
+      const otherExpense = Number(notulen.expense) || 0;
+      const netToKasBesar = grossIncome - effectiveHostAllowance - otherExpense;
+
+      return {
+        totalIuran,
+        paidCount,
+        extraIncome,
+        grossIncome,
+        rawHostAllowance,
+        effectiveHostAllowance,
+        nextHost: notulen.nextHost || "",
+        otherExpense,
+        netToKasBesar,
+        date: notulen.date || `${periodKey}-15`
+      };
+    }
+
+    // Hitung Saldo Akhir Kas Besar dan Saldo per Pos hingga periode tertentu
+    function computeKasBesarUpTo(targetPeriodKey) {
+      const baseOpening = Number(appState.finance?.baseOpeningBalance) || 0;
+      const allPeriods = new Set([
+        ...Object.keys(appState.meetings || {}),
+        ...(appState.finance?.transactions || []).map((t) => t.periodKey),
+        targetPeriodKey
+      ]);
+
+      const sortedPeriods = Array.from(allPeriods).filter(Boolean).sort();
+      let prevMonthEndingBalance = baseOpening;
+      let currentPeriodSummary = {
+        prevBalance: baseOpening,
+        monthIn: 0,
+        monthOut: 0,
+        endingBalance: baseOpening,
+        ledgerEntries: []
+      };
+
+      const posBalances = {};
+      (appState.finance?.posList || DEFAULT_POS_LIST).forEach((p) => {
+        posBalances[p.id] = 0;
+      });
+      // Base opening masuk ke pos-umum secara default jika belum terdistribusi
+      if (posBalances["pos-umum"] !== undefined) {
+        posBalances["pos-umum"] += baseOpening;
+      }
+
+      for (const pKey of sortedPeriods) {
+        if (pKey > targetPeriodKey) break;
+
+        const periodStartBalance = prevMonthEndingBalance;
+        let pIn = 0;
+        let pOut = 0;
+        const entries = [];
+
+        // 1. Alur Otomatis dari Rapat Bulanan pada periode pKey
+        const mFin = computeMeetingFinancials(pKey);
+        const hasAnyRapatFlow = mFin.grossIncome > 0 || mFin.effectiveHostAllowance > 0 || mFin.otherExpense > 0;
+
+        if (hasAnyRapatFlow) {
+          // Pemasukan kotor rapat
+          if (mFin.grossIncome > 0) {
+            pIn += mFin.grossIncome;
+            posBalances["pos-rapat"] = (posBalances["pos-rapat"] || 0) + mFin.grossIncome;
+            entries.push({
+              id: `auto-rapat-in-${pKey}`,
+              date: mFin.date,
+              posId: "pos-rapat",
+              desc: `Pemasukan Rapat Bulanan (${mFin.paidCount} KK bayar iuran${mFin.extraIncome > 0 ? " + pemasukan lain" : ""})`,
+              inAmount: mFin.grossIncome,
+              outAmount: 0,
+              isAuto: true
+            });
+          }
+
+          // Pengeluaran jatah tuan rumah undian
+          if (mFin.effectiveHostAllowance > 0) {
+            pOut += mFin.effectiveHostAllowance;
+            posBalances["pos-rapat"] = (posBalances["pos-rapat"] || 0) - mFin.effectiveHostAllowance;
+            entries.push({
+              id: `auto-rapat-host-${pKey}`,
+              date: mFin.date,
+              posId: "pos-rapat",
+              desc: `Jatah Tuan Rumah Rapat Undian (${mFin.nextHost || "Pemenang Undian"})`,
+              inAmount: 0,
+              outAmount: mFin.effectiveHostAllowance,
+              isAuto: true
+            });
+          }
+
+          // Pengeluaran konsumsi/lainnya saat rapat
+          if (mFin.otherExpense > 0) {
+            pOut += mFin.otherExpense;
+            posBalances["pos-rapat"] = (posBalances["pos-rapat"] || 0) - mFin.otherExpense;
+            entries.push({
+              id: `auto-rapat-exp-${pKey}`,
+              date: mFin.date,
+              posId: "pos-rapat",
+              desc: `Pengeluaran Konsumsi / Operasional Rapat Bulanan`,
+              inAmount: 0,
+              outAmount: mFin.otherExpense,
+              isAuto: true
+            });
+          }
+        }
+
+        // 2. Transaksi Manual per Pos pada periode pKey
+        const txs = (appState.finance?.transactions || [])
+          .filter((t) => t.periodKey === pKey)
+          .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+        txs.forEach((tx) => {
+          const amt = Number(tx.amount) || 0;
+          if (tx.type === "IN") {
+            pIn += amt;
+            posBalances[tx.posId] = (posBalances[tx.posId] || 0) + amt;
+            entries.push({
+              id: tx.id,
+              date: tx.date,
+              posId: tx.posId,
+              desc: tx.desc,
+              inAmount: amt,
+              outAmount: 0,
+              isAuto: false
+            });
+          } else {
+            pOut += amt;
+            posBalances[tx.posId] = (posBalances[tx.posId] || 0) - amt;
+            entries.push({
+              id: tx.id,
+              date: tx.date,
+              posId: tx.posId,
+              desc: tx.desc,
+              inAmount: 0,
+              outAmount: amt,
+              isAuto: false
+            });
+          }
+        });
+
+        const periodEndBalance = periodStartBalance + pIn - pOut;
+
+        if (pKey === targetPeriodKey) {
+          currentPeriodSummary = {
+            prevBalance: periodStartBalance,
+            monthIn: pIn,
+            monthOut: pOut,
+            endingBalance: periodEndBalance,
+            ledgerEntries: entries,
+            meetingFlow: mFin
+          };
+        }
+
+        prevMonthEndingBalance = periodEndBalance;
+      }
+
+      return {
+        ...currentPeriodSummary,
+        posBalances
+      };
+    }
+
+    // =========================================================================
+    // 6. RAPAT BULANAN & CHECKLIST IURAN VIEW
+    // =========================================================================
+    function changeMeetingPeriod() {
+      const m = document.getElementById("rapat-month").value;
+      const y = document.getElementById("rapat-year").value;
+      const keuM = document.getElementById("keu-month");
+      const keuY = document.getElementById("keu-year");
+      if (keuM) keuM.value = m;
+      if (keuY) keuY.value = y;
+
+      renderRapatView();
+      updateDashboardStats();
+    }
+
+    function updateDefaultFee() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      const val = Math.max(0, Number(document.getElementById("rapat-default-fee").value) || 0);
+      meeting.defaultFee = val;
+      saveState(false);
+      showToast(`Nominal iuran standar diatur ke ${formatRp(val)}`, "info");
+    }
+
+    function setRapatFilter(filterKey) {
+      currentRapatFilter = filterKey;
+      document.querySelectorAll(".rapat-filter-btn").forEach((btn) => {
+        btn.classList.remove("bg-teal-600", "text-white");
+        if (!btn.id.includes("hadir_tidak_bayar") && !btn.id.includes("bayar_tidak_hadir")) {
+          btn.classList.add("bg-slate-100", "text-slate-700");
+        }
+      });
+      const activeBtn = document.getElementById("filter-rapat-" + filterKey);
+      if (activeBtn) {
+        activeBtn.classList.remove("bg-slate-100", "text-slate-700", "bg-amber-50", "text-amber-800", "bg-indigo-50", "text-indigo-800");
+        activeBtn.classList.add("bg-teal-600", "text-white");
+      }
+      renderRapatTable();
+    }
+
+    function onSelectNextHostKK() {
+      const id = document.getElementById("notulen-next-host-select").value;
+      const c = appState.citizens.find((item) => item.id === id);
+      if (c) {
+        document.getElementById("notulen-next-host").value = c.namaKK;
+        saveNotulen();
+      }
+    }
+
+    function renderRapatView() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+
+      document.getElementById("rapat-default-fee").value = meeting.defaultFee ?? 25000;
+
+      const notulen = meeting.notulen || {};
+      document.getElementById("notulen-date").value = notulen.date || `${periodKey}-15`;
+      document.getElementById("notulen-host").value = notulen.host || "";
+      document.getElementById("notulen-next-host").value = notulen.nextHost || "";
+      document.getElementById("notulen-host-allowance").value = notulen.hostAllowance !== undefined ? notulen.hostAllowance : 100000;
+      document.getElementById("notulen-leader").value = notulen.leader || "";
+      document.getElementById("notulen-extra-income").value = notulen.extraIncome || 0;
+      document.getElementById("notulen-expense").value = notulen.expense || 0;
+      document.getElementById("notulen-notes").value = notulen.notes || "";
+
+      renderRapatTable();
+      updateRapatRecap();
+    }
+
+    function renderRapatTable() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      const search = (document.getElementById("rapat-search").value || "").toLowerCase().trim();
+      const tbody = document.getElementById("rapat-table-body");
+
+      let countAll = appState.citizens.length;
+      let countBapak = 0;
+      let countIbu = 0;
+      let countHadir = 0;
+      let countBayar = 0;
+      let countBelumBayar = 0;
+      let countHTB = 0;
+      let countBTH = 0;
+
+      appState.citizens.forEach((c) => {
+        const rec = meeting.records[c.id] || { hadir: false, bayar: false, nominal: 0, note: "" };
+        const isBapak = c.jk === "PRIA" || c.jk === "DUDA";
+        if (isBapak) countBapak++;
+        else countIbu++;
+
+        if (rec.hadir) countHadir++;
+        if (rec.bayar) countBayar++;
+        else countBelumBayar++;
+
+        if (rec.hadir && !rec.bayar) countHTB++;
+        if (!rec.hadir && rec.bayar) countBTH++;
+      });
+
+      document.getElementById("count-filter-all").textContent = countAll;
+      document.getElementById("count-filter-bapak").textContent = countBapak;
+      document.getElementById("count-filter-ibu").textContent = countIbu;
+      document.getElementById("count-filter-hadir").textContent = countHadir;
+      document.getElementById("count-filter-bayar").textContent = countBayar;
+      document.getElementById("count-filter-belum_bayar").textContent = countBelumBayar;
+      document.getElementById("count-filter-htb").textContent = countHTB;
+      document.getElementById("count-filter-bth").textContent = countBTH;
+
+      const filtered = appState.citizens.filter((c) => {
+        const rec = meeting.records[c.id] || { hadir: false, bayar: false, nominal: 0, note: "" };
+        const isBapak = c.jk === "PRIA" || c.jk === "DUDA";
+
+        if (search && !c.namaKK.toLowerCase().includes(search) && String(c.no) !== search) {
+          return false;
+        }
+
+        if (currentRapatFilter === "bapak" && !isBapak) return false;
+        if (currentRapatFilter === "ibu" && isBapak) return false;
+        if (currentRapatFilter === "hadir" && !rec.hadir) return false;
+        if (currentRapatFilter === "bayar" && !rec.bayar) return false;
+        if (currentRapatFilter === "belum_bayar" && rec.bayar) return false;
+        if (currentRapatFilter === "hadir_tidak_bayar" && !(rec.hadir && !rec.bayar)) return false;
+        if (currentRapatFilter === "bayar_tidak_hadir" && !(!rec.hadir && rec.bayar)) return false;
+
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">Tidak ada data warga yang cocok dengan filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((c) => {
+          const rec = meeting.records[c.id] || { hadir: false, bayar: false, nominal: 0, note: "" };
+          let rowHighlight = "hover:bg-slate-50/80";
+          let statusBadge = "";
+
+          if (rec.hadir && rec.bayar) {
+            rowHighlight = "bg-emerald-50/40 hover:bg-emerald-50/70";
+            statusBadge = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">Hadir & Lunas</span>`;
+          } else if (rec.hadir && !rec.bayar) {
+            rowHighlight = "bg-amber-50/50 hover:bg-amber-50/80";
+            statusBadge = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Hadir - Tdk Bayar</span>`;
+          } else if (!rec.hadir && rec.bayar) {
+            rowHighlight = "bg-indigo-50/50 hover:bg-indigo-50/80";
+            statusBadge = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800">Titip / Tdk Datang</span>`;
+          }
+
+          const genderBadge =
+            c.jk === "PRIA" || c.jk === "DUDA"
+              ? `<span class="text-[10px] font-semibold text-slate-400">${c.jk}</span>`
+              : `<span class="text-[10px] font-semibold text-pink-600 bg-pink-50 px-1.5 py-0.5 rounded">${c.jk}</span>`;
+
+          return `
+            <tr class="${rowHighlight} transition">
+              <td class="py-3 px-4 text-center font-bold text-slate-500">${c.no}</td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900 flex items-center flex-wrap">
+                  <span>${c.namaKK}</span>
+                  ${statusBadge}
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  ${genderBadge}
+                  <span class="text-[11px] text-slate-400">&bull; ${c.anggota.length} Jiwa</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 text-center">
+                <label class="inline-flex items-center justify-center p-2 rounded-xl cursor-pointer hover:bg-teal-100/60 transition">
+                  <input type="checkbox" ${rec.hadir ? "checked" : ""} onchange="toggleCitizenHadir('${c.id}', this.checked)" class="w-5 h-5 rounded-md text-teal-600 focus:ring-teal-500 border-slate-300 cursor-pointer accent-teal-600" />
+                </label>
+              </td>
+              <td class="py-3 px-3 text-center">
+                <label class="inline-flex items-center justify-center p-2 rounded-xl cursor-pointer hover:bg-emerald-100/60 transition">
+                  <input type="checkbox" ${rec.bayar ? "checked" : ""} onchange="toggleCitizenBayar('${c.id}', this.checked)" class="w-5 h-5 rounded-md text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer accent-emerald-600" />
+                </label>
+              </td>
+              <td class="py-3 px-4">
+                <input type="number" value="${rec.bayar ? rec.nominal : ""}" placeholder="0" step="1000" min="0"
+                  onchange="updateCitizenNominal('${c.id}', this.value)"
+                  class="w-full px-3 py-1.5 rounded-lg border ${rec.bayar ? "border-emerald-300 bg-white font-bold text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-400"} text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </td>
+              <td class="py-3 px-4">
+                <input type="text" value="${(rec.note || "").replace(/"/g, "&quot;")}" placeholder="Ket. (Titip / Rapel / dll)"
+                  oninput="updateCitizenNote('${c.id}', this.value)"
+                  class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function toggleCitizenHadir(citizenId, isChecked) {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      if (!meeting.records[citizenId]) {
+        meeting.records[citizenId] = { hadir: false, bayar: false, nominal: 0, note: "" };
+      }
+      meeting.records[citizenId].hadir = isChecked;
+      saveState(false);
+      renderRapatTable();
+      updateRapatRecap();
+    }
+
+    function toggleCitizenBayar(citizenId, isChecked) {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      if (!meeting.records[citizenId]) {
+        meeting.records[citizenId] = { hadir: false, bayar: false, nominal: 0, note: "" };
+      }
+      meeting.records[citizenId].bayar = isChecked;
+      if (isChecked) {
+        if (!meeting.records[citizenId].nominal || meeting.records[citizenId].nominal <= 0) {
+          meeting.records[citizenId].nominal = Number(meeting.defaultFee) || 25000;
+        }
+      } else {
+        meeting.records[citizenId].nominal = 0;
+      }
+      saveState(false);
+      renderRapatTable();
+      updateRapatRecap();
+    }
+
+    function updateCitizenNominal(citizenId, value) {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      const num = Math.max(0, Number(value) || 0);
+      if (!meeting.records[citizenId]) {
+        meeting.records[citizenId] = { hadir: false, bayar: false, nominal: 0, note: "" };
+      }
+      meeting.records[citizenId].nominal = num;
+      meeting.records[citizenId].bayar = num > 0;
+      saveState(false);
+      renderRapatTable();
+      updateRapatRecap();
+    }
+
+    function updateCitizenNote(citizenId, text) {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      if (!meeting.records[citizenId]) {
+        meeting.records[citizenId] = { hadir: false, bayar: false, nominal: 0, note: "" };
+      }
+      meeting.records[citizenId].note = text;
+      saveState(false);
+    }
+
+    function markAllVisiblePresent() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      const search = (document.getElementById("rapat-search").value || "").toLowerCase().trim();
+
+      appState.citizens.forEach((c) => {
+        const isBapak = c.jk === "PRIA" || c.jk === "DUDA";
+        if (search && !c.namaKK.toLowerCase().includes(search)) return;
+        if (currentRapatFilter === "bapak" && !isBapak) return;
+        if (currentRapatFilter === "ibu" && isBapak) return;
+
+        if (!meeting.records[c.id]) {
+          meeting.records[c.id] = { hadir: false, bayar: false, nominal: 0, note: "" };
+        }
+        meeting.records[c.id].hadir = true;
+      });
+      saveState(false);
+      renderRapatTable();
+      updateRapatRecap();
+      showToast("Daftar warga yang ditampilkan ditandai Hadir.", "success");
+    }
+
+    function saveNotulen() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+      const allowanceVal = document.getElementById("notulen-host-allowance").value;
+      meeting.notulen = {
+        date: document.getElementById("notulen-date").value,
+        host: document.getElementById("notulen-host").value,
+        nextHost: document.getElementById("notulen-next-host").value.trim().toUpperCase(),
+        hostAllowance: allowanceVal === "" ? 0 : Math.max(0, Number(allowanceVal) || 0),
+        leader: document.getElementById("notulen-leader").value,
+        extraIncome: Math.max(0, Number(document.getElementById("notulen-extra-income").value) || 0),
+        expense: Math.max(0, Number(document.getElementById("notulen-expense").value) || 0),
+        notes: document.getElementById("notulen-notes").value
+      };
+      saveState(false);
+      updateRapatRecap();
+    }
+
+    function updateRapatRecap() {
+      const periodKey = getActivePeriodKey();
+      const meeting = getOrCreateMeeting(periodKey);
+
+      const hadirList = [];
+      const bayarList = [];
+      const htbList = [];
+      const bthList = [];
+
+      appState.citizens.forEach((c) => {
+        const rec = meeting.records[c.id] || { hadir: false, bayar: false, nominal: 0, note: "" };
+        if (rec.hadir) hadirList.push(c);
+        if (rec.bayar) {
+          bayarList.push({ ...c, nominal: Number(rec.nominal) || 0, note: rec.note });
+        }
+        if (rec.hadir && !rec.bayar) htbList.push(c);
+        if (!rec.hadir && rec.bayar) bthList.push({ ...c, nominal: Number(rec.nominal) || 0, note: rec.note });
+      });
+
+      const fin = computeMeetingFinancials(periodKey);
+      const displayAllowance = Number(meeting.notulen?.hostAllowance ?? 100000);
+      const sisaSetelahTuanRumah = fin.grossIncome - displayAllowance;
+
+      // Update Alur Keuangan Rapat & Undian Tuan Rumah UI
+      document.getElementById("flow-inline-in").textContent = formatRp(fin.grossIncome);
+      document.getElementById("flow-inline-host").textContent = formatRp(displayAllowance);
+      document.getElementById("flow-inline-net").textContent = formatRp(sisaSetelahTuanRumah);
+
+      document.getElementById("flow-gross-income").textContent = formatRp(fin.grossIncome);
+      document.getElementById("flow-gross-detail").textContent = `Iuran: ${formatRp(fin.totalIuran)} + Lain2: ${formatRp(fin.extraIncome)}`;
+      document.getElementById("flow-host-deduction").textContent = `- ${formatRp(displayAllowance)}`;
+      document.getElementById("flow-host-name-label").textContent = `Untuk: ${fin.nextHost || "Belum ditentukan"}`;
+      document.getElementById("flow-other-expense").textContent = `- ${formatRp(fin.otherExpense)}`;
+      document.getElementById("flow-to-kas-besar").textContent = formatRp(fin.grossIncome - displayAllowance - fin.otherExpense);
+
+      // Attendance Recap
+      document.getElementById("recap-hadir-count").textContent = hadirList.length;
+      document.getElementById("recap-tidak-hadir-count").textContent = `Tidak hadir: ${appState.citizens.length - hadirList.length} warga`;
+      document.getElementById("recap-bayar-count").textContent = bayarList.length;
+      document.getElementById("recap-belum-bayar-count").textContent = `Belum bayar: ${appState.citizens.length - bayarList.length} KK`;
+      document.getElementById("recap-htb-count").textContent = htbList.length;
+      document.getElementById("recap-bth-count").textContent = bthList.length;
+
+      document.getElementById("list-hadir-badge").textContent = `${hadirList.length} Orang`;
+      document.getElementById("list-bayar-badge").textContent = `${bayarList.length} KK`;
+      document.getElementById("list-htb-badge").textContent = `${htbList.length} Orang`;
+      document.getElementById("list-bth-badge").textContent = `${bthList.length} Orang`;
+
+      document.getElementById("list-hadir-names").innerHTML =
+        hadirList.length > 0
+          ? hadirList.map((c, idx) => `<span class="inline-block bg-teal-50 border border-teal-200 text-teal-900 rounded-lg px-2 py-0.5 m-0.5 font-medium">${idx + 1}. ${c.namaKK}</span>`).join("")
+          : `<span class="text-slate-400 italic">Belum ada warga yang ditandai hadir.</span>`;
+
+      document.getElementById("list-bayar-names").innerHTML =
+        bayarList.length > 0
+          ? bayarList
+              .map(
+                (c, idx) =>
+                  `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-2 py-0.5 m-0.5 font-medium">${idx + 1}. ${c.namaKK} (${formatRp(c.nominal)})</span>`
+              )
+              .join("")
+          : `<span class="text-slate-400 italic">Belum ada warga yang membayar iuran.</span>`;
+
+      document.getElementById("list-htb-names").innerHTML =
+        htbList.length > 0
+          ? htbList.map((c, idx) => `<span class="inline-block bg-amber-100 border border-amber-300 text-amber-950 rounded-lg px-2 py-0.5 m-0.5 font-semibold">${idx + 1}. ${c.namaKK}</span>`).join("")
+          : `<span class="text-amber-700/70 italic">Semua warga yang hadir sudah membayar iuran.</span>`;
+
+      document.getElementById("list-bth-names").innerHTML =
+        bthList.length > 0
+          ? bthList
+              .map(
+                (c, idx) =>
+                  `<span class="inline-block bg-indigo-100 border border-indigo-300 text-indigo-950 rounded-lg px-2 py-0.5 m-0.5 font-semibold">${idx + 1}. ${c.namaKK}${c.note ? " - " + c.note : ""}</span>`
+              )
+              .join("")
+          : `<span class="text-indigo-700/70 italic">Tidak ada warga yang titip/bayar tanpa hadir.</span>`;
+    }
+
+    function copyWhatsAppReport() {
+      const m = document.getElementById("rapat-month").value;
+      const y = document.getElementById("rapat-year").value;
+      const periodKey = `${y}-${m}`;
+      const meeting = getOrCreateMeeting(periodKey);
+      const monthLabel = `${MONTH_NAMES[m]} ${y}`;
+
+      const hadirList = [];
+      const bayarList = [];
+      const htbList = [];
+      const bthList = [];
+
+      appState.citizens.forEach((c) => {
+        const rec = meeting.records[c.id] || { hadir: false, bayar: false, nominal: 0, note: "" };
+        if (rec.hadir) hadirList.push(c.namaKK);
+        if (rec.bayar) {
+          bayarList.push(`${c.namaKK} (${formatRp(rec.nominal)})`);
+        }
+        if (rec.hadir && !rec.bayar) htbList.push(c.namaKK);
+        if (!rec.hadir && rec.bayar) bthList.push(`${c.namaKK}${rec.note ? " [" + rec.note + "]" : ""}`);
+      });
+
+      const notulen = meeting.notulen || {};
+      const fin = computeMeetingFinancials(periodKey);
+      const allowance = Number(notulen.hostAllowance ?? 100000);
+      const sisaMasukKasBesar = fin.grossIncome - allowance - fin.otherExpense;
+      const kasSummary = computeKasBesarUpTo(periodKey);
+
+      const text = `*LAPORAN RAPAT BULANAN & ALUR KEUANGAN*
+*RT BATURSARI V RT 04 ${appState.rwName || "RW 06"} KEL. SAWAH BESAR SEMARANG*
+Periode: *${monthLabel}*
+Tanggal Rapat: ${notulen.date || "-"}
+Tuan Rumah Saat Ini: ${notulen.host || "-"}
+
+*1. ALUR KEUANGAN RAPAT & UNDIAN TUAN RUMAH*
+- Total Iuran Masuk (${bayarList.length} KK): ${formatRp(fin.totalIuran)}
+- Pemasukan Tambahan Rapat: ${formatRp(fin.extraIncome)}
+- Total Uang Terkumpul: *${formatRp(fin.grossIncome)}*
+- Dikurangi Jatah Tuan Rumah (${fin.nextHost || "Undian"}): -${formatRp(allowance)}
+- Dikurangi Pengeluaran Rapat Lainnya: -${formatRp(fin.otherExpense)}
+- *Sisa Uang Rapat Masuk Kas Besar: ${formatRp(sisaMasukKasBesar)}*
+- *TOTAL SALDO KAS BESAR RT SAAT INI: ${formatRp(kasSummary.endingBalance)}*
+
+*2. REKAP KEHADIRAN (${hadirList.length} Hadir / ${appState.citizens.length} KK)*
+${hadirList.length > 0 ? hadirList.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- Belum ada data"}
+
+*3. DATANG TAPI TIDAK BAYAR (${htbList.length})*
+${htbList.length > 0 ? htbList.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- Nihil"}
+
+*4. BAYAR TAPI TIDAK DATANG (${bthList.length})*
+${bthList.length > 0 ? bthList.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- Nihil"}
+
+*5. NOTULEN / HASIL RAPAT*
+${notulen.notes || "-"}
+
+_Terima kasih atas partisipasi dan kerukunan warga RT 04._`;
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Laporan rapat & alur kas berhasil disalin! Siap ditempel ke WhatsApp.", "success");
+      } catch (err) {
+        showToast("Gagal menyalin laporan.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 7. KEUANGAN & KAS BESAR LOGIC (POS ANGGARAN, TAMBAH/KURANGI DANA)
+    // =========================================================================
+    function syncPeriodFromKeuangan() {
+      const m = document.getElementById("keu-month").value;
+      const y = document.getElementById("keu-year").value;
+      document.getElementById("rapat-month").value = m;
+      document.getElementById("rapat-year").value = y;
+      renderKeuanganView();
+      updateDashboardStats();
+    }
+
+    function toggleInitialBalanceModal() {
+      const box = document.getElementById("initial-balance-box");
+      box.classList.toggle("hidden");
+      document.getElementById("keu-base-opening-input").value = appState.finance?.baseOpeningBalance || 0;
+    }
+
+    function saveBaseOpeningBalance() {
+      const val = Number(document.getElementById("keu-base-opening-input").value) || 0;
+      appState.finance.baseOpeningBalance = val;
+      saveState(true);
+      document.getElementById("initial-balance-box").classList.add("hidden");
+      renderKeuanganView();
+    }
+
+    function addNewFinancePos() {
+      const nameInput = document.getElementById("new-pos-name");
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast("Masukkan nama pos keuangan terlebih dahulu.", "error");
+        return;
+      }
+      const colors = ["sky", "purple", "cyan", "rose", "orange"];
+      const randomColor = colors[appState.finance.posList.length % colors.length];
+      appState.finance.posList.push({
+        id: "pos-" + Date.now(),
+        name: name,
+        color: randomColor,
+        locked: false
+      });
+      nameInput.value = "";
+      saveState(false);
+      renderKeuanganView();
+      showToast(`Pos keuangan "${name}" berhasil ditambahkan!`, "success");
+    }
+
+    function deleteFinancePos(posId) {
+      const pos = appState.finance.posList.find((p) => p.id === posId);
+      if (!pos || pos.locked) return;
+
+      const hasTx = appState.finance.transactions.some((t) => t.posId === posId);
+      if (hasTx) {
+        showToast("Tidak dapat menghapus pos yang masih memiliki riwayat transaksi.", "error");
+        return;
+      }
+
+      showConfirm("Hapus Pos Keuangan", `Hapus pos "${pos.name}"?`, () => {
+        appState.finance.posList = appState.finance.posList.filter((p) => p.id !== posId);
+        saveState(false);
+        renderKeuanganView();
+        showToast("Pos keuangan dihapus.", "info");
+      });
+    }
+
+    function addFinanceTransaction() {
+      const m = document.getElementById("keu-month").value;
+      const y = document.getElementById("keu-year").value;
+      const periodKey = `${y}-${m}`;
+
+      const dateVal = document.getElementById("tx-date").value || `${periodKey}-15`;
+      const typeVal = document.getElementById("tx-type").value;
+      const posId = document.getElementById("tx-pos").value;
+      const amount = Math.max(0, Number(document.getElementById("tx-amount").value) || 0);
+      const desc = document.getElementById("tx-desc").value.trim();
+
+      if (amount <= 0) {
+        showToast("Nominal transaksi harus lebih dari Rp 0.", "error");
+        return;
+      }
+      if (!desc) {
+        showToast("Keterangan transaksi wajib diisi (misal: Jenguk warga / Pembangunan).", "error");
+        return;
+      }
+
+      // Gunakan periode sesuai tanggal jika diisi, atau periode aktif
+      const txPeriodKey = dateVal.length >= 7 ? dateVal.slice(0, 7) : periodKey;
+
+      appState.finance.transactions.push({
+        id: "tx-" + Date.now(),
+        periodKey: txPeriodKey,
+        date: dateVal,
+        type: typeVal,
+        posId: posId,
+        amount: amount,
+        desc: desc
+      });
+
+      document.getElementById("tx-amount").value = "";
+      document.getElementById("tx-desc").value = "";
+      saveState(false);
+      renderKeuanganView();
+      showToast(
+        typeVal === "IN"
+          ? `Pemasukan ${formatRp(amount)} berhasil ditambahkan ke Kas Besar!`
+          : `Pengeluaran ${formatRp(amount)} berhasil dicatat!`,
+        "success"
+      );
+    }
+
+    function deleteFinanceTransaction(txId) {
+      showConfirm("Hapus Transaksi Kas", "Apakah Anda yakin ingin menghapus catatan transaksi keuangan ini?", () => {
+        appState.finance.transactions = appState.finance.transactions.filter((t) => t.id !== txId);
+        saveState(false);
+        renderKeuanganView();
+        showToast("Transaksi keuangan dihapus.", "info");
+      });
+    }
+
+    function getPosNameById(posId) {
+      const found = (appState.finance?.posList || DEFAULT_POS_LIST).find((p) => p.id === posId);
+      return found ? found.name : "Kas Umum";
+    }
+
+    function renderKeuanganView() {
+      const m = document.getElementById("keu-month").value;
+      const y = document.getElementById("keu-year").value;
+      const periodKey = `${y}-${m}`;
+
+      // Set default date in tx form
+      const txDateInput = document.getElementById("tx-date");
+      if (!txDateInput.value || !txDateInput.value.startsWith(periodKey)) {
+        txDateInput.value = `${periodKey}-15`;
+      }
+
+      // Populate pos dropdowns
+      const posList = appState.finance?.posList || DEFAULT_POS_LIST;
+      const txPosSel = document.getElementById("tx-pos");
+      const filterPosSel = document.getElementById("keu-filter-pos");
+      const currentFilter = filterPosSel.value || "all";
+
+      txPosSel.innerHTML = posList.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      filterPosSel.innerHTML =
+        `<option value="all">Semua Pos Keuangan</option>` +
+        posList.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      filterPosSel.value = currentFilter;
+
+      // Compute Kas Besar & Pos Balances
+      const summary = computeKasBesarUpTo(periodKey);
+
+      document.getElementById("keu-prev-balance").textContent = formatRp(summary.prevBalance);
+      document.getElementById("keu-prev-label").textContent = `Saldo akhir sebelum ${MONTH_NAMES[m]} ${y}`;
+      document.getElementById("keu-month-in").textContent = `+ ${formatRp(summary.monthIn)}`;
+      document.getElementById("keu-month-out").textContent = `- ${formatRp(summary.monthOut)}`;
+      document.getElementById("keu-grand-total").textContent = formatRp(summary.endingBalance);
+
+      // Render Pos Cards
+      const posContainer = document.getElementById("keu-pos-cards");
+      posContainer.innerHTML = posList
+        .map((p) => {
+          const bal = summary.posBalances[p.id] || 0;
+          const iconMap = {
+            "pos-rapat": "fa-clipboard-check text-teal-600 bg-teal-50",
+            "pos-sosial": "fa-hand-holding-heart text-amber-600 bg-amber-50",
+            "pos-bangunan": "fa-trowel-bricks text-indigo-600 bg-indigo-50"
+          };
+          const iconClass = iconMap[p.id] || "fa-folder-open text-emerald-600 bg-emerald-50";
+
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl ${iconClass} flex items-center justify-center shrink-0">
+                    <i class="fa-solid ${iconClass.split(" ")[0]} text-xs"></i>
+                  </div>
+                  <div class="text-xs font-bold text-slate-800 leading-snug">${p.name}</div>
+                </div>
+                ${
+                  !p.locked
+                    ? `<button onclick="deleteFinancePos('${p.id}')" title="Hapus Pos" class="text-slate-400 hover:text-rose-600 text-xs"><i class="fa-solid fa-xmark"></i></button>`
+                    : ""
+                }
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-baseline justify-between">
+                <span class="text-[11px] text-slate-500">Saldo Pos:</span>
+                <span class="text-base font-extrabold ${bal < 0 ? "text-rose-600" : "text-slate-900"}">${formatRp(bal)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Render Ledger Table (Alur Kas Bulan Ini)
+      const tbody = document.getElementById("keu-ledger-body");
+      let runningBalance = summary.prevBalance;
+
+      let rowsHTML = `
+        <tr class="bg-slate-100/70 font-semibold text-slate-700">
+          <td class="py-3 px-4 text-xs">Awal Bulan</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold">KAS BESAR</span></td>
+          <td class="py-3 px-4 text-xs">Saldo Akhir Bulan Kemarin (Pindahan Kas Besar)</td>
+          <td class="py-3 px-4 text-right text-xs text-slate-400">-</td>
+          <td class="py-3 px-4 text-right text-xs text-slate-400">-</td>
+          <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatRp(runningBalance)}</td>
+          <td class="py-3 px-4 text-center text-xs text-slate-400">Auto</td>
+        </tr>
+      `;
+
+      const filteredEntries = summary.ledgerEntries.filter((e) => currentFilter === "all" || e.posId === currentFilter);
+
+      if (filteredEntries.length === 0) {
+        rowsHTML += `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Belum ada mutasi transaksi keuangan pada bulan ${MONTH_NAMES[m]} ${y} untuk filter ini.</td></tr>`;
+      } else {
+        filteredEntries.forEach((entry) => {
+          // Hitung running balance jika menampilkan semua pos
+          runningBalance = runningBalance + entry.inAmount - entry.outAmount;
+          const posName = getPosNameById(entry.posId);
+
+          rowsHTML += `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3 px-4 text-xs font-medium text-slate-600">${entry.date || "-"}</td>
+              <td class="py-3 px-4">
+                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                  ${posName}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-xs sm:text-sm font-medium text-slate-800">
+                ${entry.desc}
+                ${entry.isAuto ? `<span class="ml-1.5 text-[10px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">Otomatis Rapat</span>` : ""}
+              </td>
+              <td class="py-3 px-4 text-right font-bold text-emerald-700 text-xs sm:text-sm">
+                ${entry.inAmount > 0 ? "+ " + formatRp(entry.inAmount) : "-"}
+              </td>
+              <td class="py-3 px-4 text-right font-bold text-rose-700 text-xs sm:text-sm">
+                ${entry.outAmount > 0 ? "- " + formatRp(entry.outAmount) : "-"}
+              </td>
+              <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm">
+                ${currentFilter === "all" ? formatRp(runningBalance) : "-"}
+              </td>
+              <td class="py-3 px-4 text-center">
+                ${
+                  entry.isAuto
+                    ? `<button onclick="switchTab('rapat')" title="Edit di Tab Rapat" class="text-xs text-teal-600 hover:underline font-semibold">Edit Rapat</button>`
+                    : `<button onclick="deleteFinanceTransaction('${entry.id}')" title="Hapus Transaksi" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                      </button>`
+                }
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      // Footer Total Baris Akhir
+      rowsHTML += `
+        <tr class="bg-emerald-50/80 border-t-2 border-emerald-300 font-extrabold text-slate-900">
+          <td colspan="3" class="py-3.5 px-4 text-xs sm:text-sm uppercase text-emerald-950">
+            Saldo Akhir Kas Besar (${MONTH_NAMES[m]} ${y})
+          </td>
+          <td class="py-3.5 px-4 text-right text-emerald-700">+ ${formatRp(summary.monthIn)}</td>
+          <td class="py-3.5 px-4 text-right text-rose-700">- ${formatRp(summary.monthOut)}</td>
+          <td class="py-3.5 px-4 text-right text-base text-emerald-900">${formatRp(summary.endingBalance)}</td>
+          <td></td>
+        </tr>
+      `;
+
+      tbody.innerHTML = rowsHTML;
+    }
+
+    function copyKeuanganWhatsAppReport() {
+      const m = document.getElementById("keu-month").value;
+      const y = document.getElementById("keu-year").value;
+      const periodKey = `${y}-${m}`;
+      const monthLabel = `${MONTH_NAMES[m]} ${y}`;
+      const summary = computeKasBesarUpTo(periodKey);
+      const posList = appState.finance?.posList || DEFAULT_POS_LIST;
+
+      const posLines = posList
+        .map((p) => `- ${p.name}: *${formatRp(summary.posBalances[p.id] || 0)}*`)
+        .join("\n");
+
+      const mutasiLines =
+        summary.ledgerEntries.length > 0
+          ? summary.ledgerEntries
+              .map((e, i) => {
+                const sign = e.inAmount > 0 ? `+${formatRp(e.inAmount)}` : `-${formatRp(e.outAmount)}`;
+                return `${i + 1}. [${getPosNameById(e.posId)}] ${e.desc}: *${sign}*`;
+              })
+              .join("\n")
+          : "- Belum ada mutasi transaksi bulan ini";
+
+      const text = `*LAPORAN KEUANGAN & KAS BESAR RT*
+*RT BATURSARI V RT 04 ${appState.rwName || "RW 06"} KEL. SAWAH BESAR SEMARANG*
+Periode: *${monthLabel}*
+
+*A. RINGKASAN KAS BESAR*
+- Saldo Akhir Bulan Kemarin: ${formatRp(summary.prevBalance)}
+- Total Pemasukan Bulan Ini: +${formatRp(summary.monthIn)}
+- Total Pengeluaran Bulan Ini: -${formatRp(summary.monthOut)}
+- *SALDO AKHIR KAS BESAR: ${formatRp(summary.endingBalance)}*
+
+*B. RINCIAN SALDO PER POS KEUANGAN*
+${posLines}
+
+*C. ALUR MUTASI BULAN ${monthLabel.toUpperCase()}*
+${mutasiLines}
+
+_Laporan keuangan transparan RT 04 Batursari V._`;
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Laporan Keuangan & Kas Besar berhasil disalin untuk WhatsApp!", "success");
+      } catch (err) {
+        showToast("Gagal menyalin laporan.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 8. BANTUAN BERAS / BULAN LOGIC
+    // =========================================================================
+    function populateCitizenSelects() {
+      const berasSel = document.getElementById("beras-select-kk");
+      const uangSel = document.getElementById("uang-select-kk");
+      const hostSel = document.getElementById("notulen-next-host-select");
+
+      const optionsHTML =
+        `<option value="">-- Pilih dari ${appState.citizens.length} KK --</option>` +
+        appState.citizens.map((c) => `<option value="${c.id}">${c.no}. ${c.namaKK}</option>`).join("");
+
+      if (berasSel) berasSel.innerHTML = optionsHTML;
+      if (uangSel) uangSel.innerHTML = optionsHTML;
+      if (hostSel) hostSel.innerHTML = optionsHTML;
+    }
+
+    function onSelectKKForBeras() {
+      const id = document.getElementById("beras-select-kk").value;
+      const c = appState.citizens.find((item) => item.id === id);
+      if (c) {
+        document.getElementById("beras-custom-name").value = c.namaKK;
+      }
+    }
+
+    function addBerasRecipient() {
+      const selectedId = document.getElementById("beras-select-kk").value;
+      const customName = document.getElementById("beras-custom-name").value.trim().toUpperCase();
+      const kg = Math.max(1, Number(document.getElementById("beras-weight-kg").value) || 10);
+      const program = document.getElementById("beras-program-note").value.trim() || "Bantuan Beras Bulanan";
+
+      if (!customName) {
+        showToast("Silakan pilih KK atau ketik nama penerima bantuan beras.", "error");
+        return;
+      }
+
+      const citizen = appState.citizens.find((c) => c.id === selectedId || c.namaKK === customName);
+      appState.bantuanBeras.push({
+        id: "beras-" + Date.now(),
+        citizenId: citizen ? citizen.id : null,
+        nama: customName,
+        jumlahAnggota: citizen ? citizen.anggota.length : 1,
+        kg: kg,
+        program: program,
+        received: false
+      });
+
+      document.getElementById("beras-select-kk").value = "";
+      document.getElementById("beras-custom-name").value = "";
+      saveState(false);
+      renderBerasView();
+      showToast(`${customName} ditambahkan ke daftar bantuan beras.`, "success");
+    }
+
+    function toggleBerasReceived(id, checked) {
+      const item = appState.bantuanBeras.find((b) => b.id === id);
+      if (item) {
+        item.received = checked;
+        saveState(false);
+        renderBerasView();
+      }
+    }
+
+    function deleteBerasRecipient(id) {
+      const item = appState.bantuanBeras.find((b) => b.id === id);
+      showConfirm("Hapus Penerima Bantuan Beras", `Hapus ${item ? item.nama : "warga ini"} dari daftar penerima bantuan beras bulanan?`, () => {
+        appState.bantuanBeras = appState.bantuanBeras.filter((b) => b.id !== id);
+        saveState(false);
+        renderBerasView();
+        showToast("Data penerima bantuan beras dihapus.", "info");
+      });
+    }
+
+    function renderBerasView() {
+      populateCitizenSelects();
+      const tbody = document.getElementById("beras-table-body");
+      const totalKK = appState.bantuanBeras.length;
+      const totalKg = appState.bantuanBeras.reduce((sum, item) => sum + (Number(item.kg) || 0), 0);
+
+      document.getElementById("beras-summary-kk").textContent = `${totalKK} KK`;
+      document.getElementById("beras-summary-kg").textContent = `${totalKg} Kg`;
+
+      if (totalKK === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">Belum ada data penerima bantuan beras. Silakan tambahkan menggunakan formulir di atas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.bantuanBeras
+        .map(
+          (item, idx) => `
+          <tr class="${item.received ? "bg-emerald-50/40" : "hover:bg-slate-50"} transition">
+            <td class="py-3.5 px-4 text-center font-bold text-slate-500">${idx + 1}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-900">${item.nama}</td>
+            <td class="py-3.5 px-4 text-center text-xs font-semibold text-slate-600">${item.jumlahAnggota} Jiwa</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${item.program}</td>
+            <td class="py-3.5 px-4 text-center font-bold text-amber-800">${item.kg} Kg</td>
+            <td class="py-3.5 px-4 text-center">
+              <label class="inline-flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer text-xs font-bold ${
+                item.received ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+              }">
+                <input type="checkbox" ${item.received ? "checked" : ""} onchange="toggleBerasReceived('${item.id}', this.checked)" class="accent-emerald-600 cursor-pointer" />
+                <span>${item.received ? "Sudah Diambil" : "Belum Diambil"}</span>
+              </label>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="deleteBerasRecipient('${item.id}')" title="Hapus" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    // =========================================================================
+    // 9. BANTUAN UANG / BULAN LOGIC
+    // =========================================================================
+    function onSelectKKForUang() {
+      const id = document.getElementById("uang-select-kk").value;
+      const c = appState.citizens.find((item) => item.id === id);
+      if (c) {
+        document.getElementById("uang-custom-name").value = c.namaKK;
+      }
+    }
+
+    function addUangRecipient() {
+      const selectedId = document.getElementById("uang-select-kk").value;
+      const customName = document.getElementById("uang-custom-name").value.trim().toUpperCase();
+      const program = document.getElementById("uang-program-type").value.trim() || "Bantuan Tunai";
+      const nominal = Math.max(0, Number(document.getElementById("uang-amount").value) || 0);
+
+      if (!customName) {
+        showToast("Silakan pilih KK atau ketik nama penerima bantuan uang.", "error");
+        return;
+      }
+
+      const citizen = appState.citizens.find((c) => c.id === selectedId || c.namaKK === customName);
+      appState.bantuanUang.push({
+        id: "uang-" + Date.now(),
+        citizenId: citizen ? citizen.id : null,
+        nama: customName,
+        program: program,
+        nominal: nominal,
+        received: false
+      });
+
+      document.getElementById("uang-select-kk").value = "";
+      document.getElementById("uang-custom-name").value = "";
+      saveState(false);
+      renderUangView();
+      showToast(`${customName} ditambahkan ke daftar bantuan uang.`, "success");
+    }
+
+    function toggleUangReceived(id, checked) {
+      const item = appState.bantuanUang.find((u) => u.id === id);
+      if (item) {
+        item.received = checked;
+        saveState(false);
+        renderUangView();
+      }
+    }
+
+    function deleteUangRecipient(id) {
+      const item = appState.bantuanUang.find((u) => u.id === id);
+      showConfirm("Hapus Penerima Bantuan Uang", `Hapus ${item ? item.nama : "warga ini"} dari daftar penerima bantuan uang bulanan?`, () => {
+        appState.bantuanUang = appState.bantuanUang.filter((u) => u.id !== id);
+        saveState(false);
+        renderUangView();
+        showToast("Data penerima bantuan uang dihapus.", "info");
+      });
+    }
+
+    function renderUangView() {
+      populateCitizenSelects();
+      const tbody = document.getElementById("uang-table-body");
+      const totalKK = appState.bantuanUang.length;
+      const totalRp = appState.bantuanUang.reduce((sum, item) => sum + (Number(item.nominal) || 0), 0);
+
+      document.getElementById("uang-summary-kk").textContent = `${totalKK} KK`;
+      document.getElementById("uang-summary-rp").textContent = formatRp(totalRp);
+
+      if (totalKK === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Belum ada data penerima bantuan uang tunai. Silakan tambahkan menggunakan formulir di atas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.bantuanUang
+        .map(
+          (item, idx) => `
+          <tr class="${item.received ? "bg-emerald-50/40" : "hover:bg-slate-50"} transition">
+            <td class="py-3.5 px-4 text-center font-bold text-slate-500">${idx + 1}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-900">${item.nama}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-indigo-700">${item.program}</td>
+            <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">${formatRp(item.nominal)}</td>
+            <td class="py-3.5 px-4 text-center">
+              <label class="inline-flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer text-xs font-bold ${
+                item.received ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+              }">
+                <input type="checkbox" ${item.received ? "checked" : ""} onchange="toggleUangReceived('${item.id}', this.checked)" class="accent-emerald-600 cursor-pointer" />
+                <span>${item.received ? "Tersalurkan" : "Belum Cair"}</span>
+              </label>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="deleteUangRecipient('${item.id}')" title="Hapus" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    // =========================================================================
+    // 10. DATA MASTER WARGA (CRUD KK & ANGGOTA KELUARGA)
+    // =========================================================================
+    function toggleAddKKForm() {
+      const box = document.getElementById("add-kk-form-box");
+      box.classList.toggle("hidden");
+    }
+
+    function addNewKK() {
+      const nama = document.getElementById("new-kk-name").value.trim().toUpperCase();
+      const jk = document.getElementById("new-kk-gender").value;
+      const noKK = document.getElementById("new-kk-number").value.trim();
+      const dob = document.getElementById("new-kk-dob").value;
+
+      if (!nama) {
+        showToast("Nama Kepala Keluarga wajib diisi!", "error");
+        return;
+      }
+
+      const maxNo = appState.citizens.reduce((max, c) => Math.max(max, Number(c.no) || 0), 0);
+      const newCitizen = {
+        id: "kk-" + Date.now(),
+        no: maxNo + 1,
+        namaKK: nama,
+        jk: jk,
+        noKK: noKK,
+        anggota: [{ nama: nama, jk: jk, tglLahir: dob, kat: "" }]
+      };
+
+      appState.citizens.push(newCitizen);
+      document.getElementById("new-kk-name").value = "";
+      document.getElementById("new-kk-number").value = "";
+      document.getElementById("new-kk-dob").value = "";
+      document.getElementById("add-kk-form-box").classList.add("hidden");
+
+      saveState(false);
+      renderWargaTable();
+      populateCitizenSelects();
+      showToast(`Kepala Keluarga baru "${nama}" (No. ${newCitizen.no}) berhasil ditambahkan!`, "success");
+    }
+
+    function deleteKK(citizenId) {
+      const target = appState.citizens.find((c) => c.id === citizenId);
+      if (!target) return;
+
+      showConfirm(
+        "Hapus Data Kepala Keluarga",
+        `Apakah Anda yakin ingin menghapus KK "${target.namaKK}" beserta seluruh anggota keluarganya dari data warga RT 04?`,
+        () => {
+          appState.citizens = appState.citizens.filter((c) => c.id !== citizenId);
+          appState.citizens.forEach((c, index) => {
+            c.no = index + 1;
+          });
+          saveState(false);
+          renderWargaTable();
+          populateCitizenSelects();
+          showToast(`Data KK "${target.namaKK}" telah dihapus.`, "info");
+        }
+      );
+    }
+
+    function renderWargaTable() {
+      const search = (document.getElementById("warga-search-input").value || "").toLowerCase().trim();
+      const catFilter = document.getElementById("warga-category-filter").value;
+      const tbody = document.getElementById("warga-table-body");
+
+      const filtered = appState.citizens.filter((c) => {
+        const matchSearch =
+          !search ||
+          c.namaKK.toLowerCase().includes(search) ||
+          (c.noKK && c.noKK.includes(search)) ||
+          String(c.no) === search ||
+          c.anggota.some((a) => a.nama.toLowerCase().includes(search));
+
+        if (!matchSearch) return false;
+
+        if (catFilter === "LANSIA") return c.anggota.some((a) => a.kat === "LANSIA");
+        if (catFilter === "PUS") return c.anggota.some((a) => a.kat === "PUS");
+        if (catFilter === "WUS") return c.anggota.some((a) => a.kat === "WUS");
+        if (catFilter === "JANDA_DUDA") return c.jk === "JANDA" || c.jk === "DUDA";
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 text-sm">Tidak ditemukan data warga yang sesuai pencarian.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((c) => {
+          const memberChips = c.anggota
+            .map((a) => {
+              const catTag = a.kat ? ` <span class="text-[10px] font-bold text-teal-700">(${a.kat})</span>` : "";
+              return `<span class="inline-block bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-md mr-1 mb-1">${a.nama}${catTag}</span>`;
+            })
+            .join("");
+
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3.5 px-4 text-center font-bold text-slate-500">${c.no}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-bold text-slate-900">${c.namaKK}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${c.noKK ? "No. KK: " + c.noKK : "No. KK: -"}</div>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                  c.jk === "PRIA"
+                    ? "bg-sky-50 text-sky-700"
+                    : c.jk === "DUDA"
+                    ? "bg-indigo-50 text-indigo-700"
+                    : "bg-pink-50 text-pink-700"
+                }">${c.jk}</span>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs font-bold text-teal-700 mb-1">${c.anggota.length} Anggota Keluarga:</div>
+                <div class="flex flex-wrap">${memberChips}</div>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button onclick="openFamilyModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold transition">
+                    Detail
+                  </button>
+                  <button onclick="deleteKK('${c.id}')" title="Hapus KK" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function openFamilyModal(citizenId) {
+      currentModalCitizenId = citizenId;
+      const c = appState.citizens.find((item) => item.id === citizenId);
+      if (!c) return;
+
+      document.getElementById("modal-kk-badge").textContent = `KK #${c.no} • ${c.jk}`;
+      document.getElementById("modal-kk-name").textContent = c.namaKK;
+      document.getElementById("modal-kk-number").textContent = c.noKK ? `No. KK: ${c.noKK}` : "No. KK: Belum tercatat";
+      document.getElementById("modal-member-count").textContent = `${c.anggota.length} Jiwa`;
+
+      const listEl = document.getElementById("modal-members-list");
+      listEl.innerHTML = c.anggota
+        .map(
+          (m, idx) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div class="font-bold text-sm text-slate-900">${idx + 1}. ${m.nama}</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                ${m.jk} ${m.tglLahir ? "&bull; Tgl Lahir: " + m.tglLahir : ""}
+                ${m.kat ? `<span class="ml-1.5 px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]">${m.kat}</span>` : ""}
+              </div>
+            </div>
+            ${
+              idx > 0
+                ? `<button onclick="removeMemberFromCurrentKK(${idx})" title="Hapus Anggota" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>`
+                : `<span class="text-[10px] font-bold uppercase text-teal-700 bg-teal-50 px-2 py-1 rounded">Kepala Keluarga</span>`
+            }
+          </div>
+        `
+        )
+        .join("");
+
+      const modal = document.getElementById("family-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeFamilyModal() {
+      const modal = document.getElementById("family-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      currentModalCitizenId = null;
+    }
+
+    function addMemberToCurrentKK() {
+      if (!currentModalCitizenId) return;
+      const c = appState.citizens.find((item) => item.id === currentModalCitizenId);
+      if (!c) return;
+
+      const nama = document.getElementById("new-member-name").value.trim().toUpperCase();
+      const jk = document.getElementById("new-member-gender").value;
+      const dob = document.getElementById("new-member-dob").value;
+      const kat = document.getElementById("new-member-cat").value;
+
+      if (!nama) {
+        showToast("Nama anggota keluarga wajib diisi.", "error");
+        return;
+      }
+
+      c.anggota.push({ nama, jk, tglLahir: dob, kat });
+      document.getElementById("new-member-name").value = "";
+      document.getElementById("new-member-dob").value = "";
+      document.getElementById("new-member-cat").value = "";
+
+      saveState(false);
+      openFamilyModal(c.id);
+      renderWargaTable();
+      showToast("Anggota keluarga berhasil ditambahkan.", "success");
+    }
+
+    function removeMemberFromCurrentKK(memberIdx) {
+      if (!currentModalCitizenId) return;
+      const c = appState.citizens.find((item) => item.id === currentModalCitizenId);
+      if (!c || memberIdx <= 0) return;
+
+      c.anggota.splice(memberIdx, 1);
+      saveState(false);
+      openFamilyModal(c.id);
+      renderWargaTable();
+      showToast("Anggota keluarga dihapus.", "info");
+    }
+
+    // =========================================================================
+    // 11. DASHBOARD OVERVIEW STATS & INITIALIZATION
+    // =========================================================================
+    function updateDashboardStats() {
+      const totalKK = appState.citizens.length;
+      const totalJiwa = appState.citizens.reduce((sum, c) => sum + (c.anggota ? c.anggota.length : 1), 0);
+
+      const m = document.getElementById("rapat-month")?.value || "12";
+      const y = document.getElementById("rapat-year")?.value || "2026";
+      const periodKey = `${y}-${m}`;
+
+      const mFin = computeMeetingFinancials(periodKey);
+      const kasBesarSummary = computeKasBesarUpTo(periodKey);
+
+      document.getElementById("stat-total-kk").textContent = totalKK;
+      document.getElementById("stat-total-jiwa").textContent = totalJiwa;
+      document.getElementById("stat-kas-besar-beranda").textContent = formatRp(kasBesarSummary.endingBalance);
+      document.getElementById("stat-kas-bulan").textContent = formatRp(mFin.netToKasBesar);
+      document.getElementById("stat-bulan-label").textContent = `S/d ${MONTH_NAMES[m]} ${y}`;
+      document.getElementById("stat-total-beras").textContent = appState.bantuanBeras.length;
+      document.getElementById("stat-total-uang").textContent = appState.bantuanUang.length;
+    }
+
+    function refreshAllViews() {
+      populateCitizenSelects();
+      updateDashboardStats();
+      renderRapatView();
+      renderKeuanganView();
+      renderBerasView();
+      renderUangView();
+      renderWargaTable();
+    }
+
+    window.onload = function () {
+      const now = new Date();
+      const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+      const curYear = String(now.getFullYear());
+      const monthSelect = document.getElementById("rapat-month");
+      const yearSelect = document.getElementById("rapat-year");
+      const keuMonthSelect = document.getElementById("keu-month");
+      const keuYearSelect = document.getElementById("keu-year");
+
+      if (monthSelect) monthSelect.value = curMonth;
+      if (keuMonthSelect) keuMonthSelect.value = curMonth;
+      if (yearSelect && [...yearSelect.options].some((o) => o.value === curYear)) {
+        yearSelect.value = curYear;
+      }
+      if (keuYearSelect && [...keuYearSelect.options].some((o) => o.value === curYear)) {
+        keuYearSelect.value = curYear;
+      }
+
+      loadState();
+      applyRWNameUI();
+      updateSaveIndicator();
+      refreshAllViews();
+    };
+  </script>
+</body>
+</html>
